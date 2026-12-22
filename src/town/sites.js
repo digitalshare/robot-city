@@ -4,7 +4,7 @@ import { world } from './world.js';
 // keep new buildings off the beach ramp at the coastline
 const BEACH = 6;
 
-function onLand(x, z) {
+export function onLand(x, z) {
   for (const s of world.sectors) {
     const dx = x - s.offset[0];
     const dz = z - s.offset[1];

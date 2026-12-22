@@ -1,0 +1,34 @@
+# Robot City handoff after Milestone 10
+
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–10 are implemented. Milestone 11 is a proposal awaiting user direction. The handoff does not include a running server, browser saves or provider credentials.
+
+## Start a fresh session
+
+Use Node 24 (tested with 24.22.3). From the repository root run these commands.
+
+```sh
+npm ci
+node --test scripts/*.test.mjs
+npm run build
+npm run dev
+```
+
+Vite uses port 5173 with strict port selection. If needed, use `npm run dev -- --port 5174`. See [DRIVE.md](DRIVE.md) for controls, simulation rules, resource costs, and Blender 4.3 asset regeneration. Both GLB models are checked in. See [API.md](API.md) for the command interface and [agent-service/README.md](agent-service/README.md) for optional remote chat. Keep provider secrets on the server. The local simulation, votes and scripted social features work offline.
+
+## Where to continue
+
+- `src/main.js` owns the Three.js scene, outdoor tick, scene transitions, sector mounting and UI callbacks. The outdoor clock pauses in interiors. Use simulation time for timers.
+- `src/town/drive-physics.js`, `drive.js`, `crowd.js`, `jobs.js` and `routing.js` handle Rapier driving, robot movement, jobs and congestion. `transit.js` models the island loop, buses and roadside rescue. `transit-view.js` renders them.
+- `economy.js`, `business.js` and `governance.js` share treasury, inventory, energy and services. `development.js` runs local utility-based resident votes. `construction.js` animates sites. Completion activates road links, crews or upgrades. Automatic development and automatic council are independent and opt-in.
+- `weather.js`, `atmosphere.js` and `wet-roads.js` control storms, lighting, traction and reflections. `society.js` handles contact history and personal visits. Robot chat is routed by `src/ai/robotAgent.js` and `scripts/robot-agent-plugin.js`.
+- `src/town/robots.js` writes one localStorage record under `robotTown.robots.v1`. Restore sectors before filtering robot homes. Keep new fields optional for old saves. Test reloads during and after construction. Changing browser origin or port gives a separate save. Transport incidents, weather and camera state reset on reload.
+
+## Verification and known limits
+
+The handoff run passed all 54 Node tests, the production build and Python syntax checks. Vite warned about large chunks, particularly the Rapier drive bundle. Targeted Chromium checks covered social memories, weather, transit, and mid-project and completed-sector reloads. The East Quay test grew from 56 to 72 robots and retained crew identities. Automatic voting then opened the assembly annex.
+
+The full `npm run verify` Playwright suite was not rerun. It launches its own servers on 5173, 5198 and 5199, needs Playwright Chromium and writes tracked files under `shots/`. Review screenshot changes before committing. Live AI provider calls and audible thunder were not verified. Browser saves are local to the user. The existing free Expand shortcut remains available outside active district construction.
+
+## Proposed next milestone
+
+City resilience and emergency management would add grid failures, fire, flooding, damage, dispatched repair crews and recovery. Start with one opt-in outage scenario, its City Hall controls and a deterministic test for dispatch, repair costs, recovery and save/reload. Reuse the existing energy reserve and account for the rescue van already serving roadside calls. Confirm scope with the next user request before implementation.

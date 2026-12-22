@@ -1,10 +1,12 @@
+import { initSocialProfile } from './social-profile.js';
+import { noteReply } from '../town/society.js';
 import * as THREE from 'three';
 import { chatWithRobot } from '../ai/robotAgent.js';
 import { world, disposeGroup } from '../town/world.js';
-import { buildParts } from '../town/custom.js';
+import { buildFleetMesh } from '../town/fleet.js';
 import { OBJ_SCALE_MIN, OBJ_SCALE_MAX } from '../town/objects.js';
 import {
-  ROBOT_TYPES, robotTypeById, robotParts, robotMetrics, robotRadius, SPEED_MIN, SPEED_MAX,
+  fullHome, robotById, persistRoster, ROBOT_TYPES, robotTypeById, robotMetrics, robotRadius, SPEED_MIN, SPEED_MAX,
 } from '../town/robots.js';
 
 // The robot page: one master–detail dialog over the town roster. The left is the list of deployed
@@ -48,8 +50,13 @@ export function initRobots({ api, toast }) {
   const previewNote = document.querySelector('#rb-preview-note');
 
   let selected = null;
-  let chatPending = false;
+  const chatPending = new Set();
   let chatRobotId = null;
+  const refreshProfile = initSocialProfile(selectRobot, (question) => {
+    if (chatPending.has(selected?.id)) return;
+    chatInput.value = question;
+    chatForm.requestSubmit();
+  });
 
   function addChatBubble(kind, text) {
     const el = document.createElement('div');
@@ -63,9 +70,9 @@ export function initRobots({ api, toast }) {
     chatRobotId = robot?.id || null;
     chatMessagesEl.replaceChildren();
     chatInput.value = '';
-    chatStatus.textContent = robot ? 'Private memory · Cognee' : 'Select a robot';
-    chatInput.disabled = !robot;
-    chatSend.disabled = !robot;
+    const pending = robot && chatPending.has(robot.id);
+    chatStatus.textContent = pending ? 'Thinking…' : robot ? 'Offline questions available' : 'Select a robot';
+    chatInput.disabled = chatSend.disabled = !robot || pending;
   }
 
   // ---- the two lists ----
@@ -146,6 +153,7 @@ export function initRobots({ api, toast }) {
   // ---- the detail blocks ----
 
   function show(which) {
+    panel.querySelector('.shift').classList.toggle('hidden', which !== 'item');
     noneEl.classList.toggle('hidden', which !== 'none');
     itemEl.classList.toggle('hidden', which !== 'item');
     typeEl.classList.toggle('hidden', which !== 'type');
@@ -155,7 +163,9 @@ export function initRobots({ api, toast }) {
     const opts = world.buildings.map((b) => {
       const o = document.createElement('option');
       o.value = b.id;
-      o.textContent = b.name;
+      const full = fullHome(b.id);
+      o.disabled = full && !(sel === homeEl && value === b.id);
+      o.textContent = b.name + (full ? ' (full)' : '');
       return o;
     });
     sel.replaceChildren(...opts);
@@ -165,10 +175,49 @@ export function initRobots({ api, toast }) {
   function statusText(r) {
     const where = r.indoors ? `inside ${r.homeName}` : 'out on the streets';
     const at = r.pos ? ` at (${r.pos[0].toFixed(2)}, ${r.pos[1].toFixed(2)})` : '';
-    const kind = r.source === 'seed' ? 'Seeded crew' : 'Deployed';
+    const kind = r.source === 'seed' ? 'Seeded crew' : r.source === 'resident' ? 'Resident' : 'Deployed';
     return `${kind} · ${r.parts} part${r.parts === 1 ? '' : 's'} · `
       + `${(r.radius * 2).toFixed(2)} wide · ${r.metrics.height.toFixed(2)} tall · ${where}${at}`;
   }
+
+  const destination = document.querySelector('#shift-destination');
+  const sendDelivery = document.querySelector('#shift-dispatch');
+  const recharge = document.querySelector('#shift-charge');
+  const log = document.querySelector('#shift-log');
+  let previousLog = '';
+  function updateShift(r) {
+    refreshProfile(r.society);
+    const job = r.job;
+    document.querySelector('#shift-duty').textContent = job.item ? job.duty + ' · ' + job.item : job.duty;
+    document.querySelector('#shift-energy').textContent = job.battery + '%';
+    document.querySelector('#shift-battery').value = job.battery;
+    document.querySelector('#shift-route').textContent = job.status +
+      (job.charging ? ' · Resume: ' + job.next : '') +
+      (job.pickup ? ' → ' + job.destination : '');
+    document.querySelector('#shift-total').textContent = job.completed + ' completed · Activity log';
+    sendDelivery.disabled = destination.disabled = job.carrying || !!job.employer;
+    if (job.employer) destination.value = job.destinationId;
+    if (job.wages) document.querySelector('#shift-route').textContent += ' · Earned ' + job.wages + ' cr';
+    sendDelivery.title = job.employer ? 'Release this employee in Economy to change assignments' : job.carrying ? 'Finish the current delivery first' : 'Collect a parcel at home and deliver it here';
+    recharge.disabled = job.charging;
+    const key = JSON.stringify(job.history);
+    if (key === previousLog) return;
+    previousLog = key;
+    log.replaceChildren(...(job.history.length ? job.history : ['No activity yet']).map(event => {
+      const item = document.createElement('li');
+      item.textContent = event;
+      return item;
+    }));
+  }
+
+  function assign(charge) {
+    if (selected?.kind !== 'robot') return;
+    const ok = charge ? api.chargeRobot(selected.id) : api.dispatchRobot(selected.id, destination.value);
+    if (!ok) return toast('Assignment unavailable. Check the current job.');
+    updateShift(api.robot(selected.id));
+  }
+  recharge.addEventListener('click', () => assign(true));
+  sendDelivery.addEventListener('click', () => assign(false));
 
   // refilled from the stored record on every selection change and after every save
   function fillItem(r) {
@@ -179,6 +228,8 @@ export function initRobots({ api, toast }) {
       return;
     }
     itemH.textContent = r.name;
+    destination.replaceChildren(...world.buildings.filter(b => b.id !== r.home).map(b => new Option(b.name, b.id)));
+    updateShift(r);
     nameEl.value = r.name;
     modelEl.value = r.modelId;
     colorEl.value = r.color;
@@ -256,7 +307,7 @@ export function initRobots({ api, toast }) {
     return true;
   }
 
-  // fresh materials and geometry per model, so dropping the previous one is safe
+  // Shared fleet materials and geometry survive preview changes.
   function setPreview(modelId, color, scale) {
     const key = `${modelId}|${color}|${scale}`;
     if (key === previewKey) return;
@@ -270,7 +321,7 @@ export function initRobots({ api, toast }) {
     const type = robotTypeById(modelId);
     if (!type) return;
     const g = new THREE.Group();
-    buildParts(g, robotParts(type, color));
+    buildFleetMesh(g, type.id, color, true);
     g.scale.setScalar(scale);
     previewGroup = g;
     previewScene.add(g);
@@ -314,7 +365,7 @@ export function initRobots({ api, toast }) {
     statusTimer = setInterval(() => {
       if (panel.classList.contains('hidden') || selected?.kind !== 'robot') return;
       const r = api.robot(selected.id);
-      if (r) statusEl.textContent = statusText(r);
+      if (r) { statusEl.textContent = statusText(r); updateShift(r); }
     }, 250);
   }
 
@@ -354,25 +405,28 @@ export function initRobots({ api, toast }) {
 
   chatForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (chatPending || selected?.kind !== 'robot') return;
+    if (selected?.kind !== 'robot' || chatPending.has(selected.id)) return;
     const text = chatInput.value.trim();
     const robot = api.robot(selected.id);
     if (!text || !robot) return;
-    chatPending = true;
+    chatPending.add(robot.id);
     chatInput.value = '';
     addChatBubble('user', text);
     chatStatus.textContent = 'Thinking…';
     chatSend.disabled = true;
     chatInput.disabled = true;
-    const result = await chatWithRobot(robot, text);
+    const note = noteReply(robotById(robot.id), text);
+    if (note) persistRoster();
+    const result = note ? { ok: true, reply: note, provider: 'local' } : await chatWithRobot(robot, text);
+    chatPending.delete(robot.id);
+    if (chatRobotId !== robot.id) return;
     if (result.ok) {
       addChatBubble('assistant', result.reply);
-      chatStatus.textContent = 'Private memory · Cognee';
+      chatStatus.textContent = result.provider === 'local' ? 'Local reply' : 'AI · Cognee memory';
     } else {
       addChatBubble('error', result.message);
       chatStatus.textContent = 'Memory service unavailable';
     }
-    chatPending = false;
     chatInput.disabled = false;
     chatSend.disabled = false;
     chatInput.focus();
@@ -389,7 +443,7 @@ export function initRobots({ api, toast }) {
       home: homeEl.value,
     });
     if (!rec) {
-      toast('That robot is no longer in town.');
+      toast('Check that the robot is available and its home has space.');
       return;
     }
     renderList();
@@ -432,7 +486,7 @@ export function initRobots({ api, toast }) {
     const modelId = selected.id;
     const rec = api.deployRobot(modelId, typeHomeEl.value);
     if (!rec) {
-      toast('Pick a building to deploy into.');
+      toast('Pick a building with room to deploy.');
       return;
     }
     const home = world.buildings.find((b) => b.id === rec.home);

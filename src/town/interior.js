@@ -1,10 +1,11 @@
+import { buildFleetMesh } from './fleet.js';
 import * as THREE from 'three';
 import { M, glow, glass, box, add } from './buildings.js';
 import { buildParts } from './custom.js';
 import { disposeGroup } from './world.js';
 import { MAX_ROBOTS } from './spaces.js';
 import { objectRadius, resolveParts } from './objects.js';
-import { robotKey, robotParts, robotRadius, robotTypeById } from './robots.js';
+import { robotKey, robotRadius } from './robots.js';
 
 const ROBOT_R = 0.3;
 
@@ -58,7 +59,7 @@ function robotGroup(rec) {
   const g = new THREE.Group();
   g.name = `robot:${rec.id}`;
   g.userData.robotId = rec.id;
-  buildParts(g, robotParts(robotTypeById(rec.modelId), rec.color));
+  buildFleetMesh(g, rec.modelId, rec.color, true);
   g.scale.setScalar(rec.scale ?? 1);
   return g;
 }

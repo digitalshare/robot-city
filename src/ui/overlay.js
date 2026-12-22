@@ -1,3 +1,7 @@
+import { buildingDistrict } from '../town/development.js';
+import { initTransport } from './transport.js';
+import { initCouncil } from './council.js';
+import { initEconomy } from './economy.js';
 import { EXPANSIONS, TYPE_COLORS, sectorRadiusAt } from '../town/data.js';
 import { world, bounds, subscribe } from '../town/world.js';
 import { roomEnvelope } from '../town/spaces.js';
@@ -18,11 +22,22 @@ export function initUI(api) {
   const $ = (s) => document.querySelector(s);
 
   const dialogs = {
+    transport: $('#transport-panel'),
+    civic: $('#civic-panel'),
     town: $('#town-panel'),
+    economy: $('#economy-panel'),
     buildings: $('#buildings-panel'),
     objects: $('#objects-panel'),
     settings: $('#settings-panel'),
   };
+  const refreshTransport = initTransport(api, closeDialogs);
+  const refreshCouncil = initCouncil(api, closeDialogs);
+  const refreshEconomy = initEconomy(api, () => store.getState(), closeDialogs, id => {
+    hideNavDialogs();
+    currentDialog = 'robots';
+    setActive('robots');
+    robotsUi.openRobot(id);
+  });
   const objectPanel = $('#object-panel');
   const viewBtns = document.querySelectorAll('.nav-btn[data-view]');
   // town | buildings | objects | settings | robots | object | null. 'object' is the selected-item
@@ -59,6 +74,12 @@ export function initUI(api) {
     currentDialog = name;
     setActive(name);
     if (name === 'town') syncTown();
+    if (name === 'transport') { robotsUi.close(); refreshTransport(); }
+    if (name === 'civic') { robotsUi.close(); refreshCouncil(); }
+    if (name === 'economy') {
+      robotsUi.close();
+      refreshEconomy();
+    }
     if (name === 'buildings') hideBuildingDetail();
     if (name === 'objects') { hideObjectTypeDetail(); syncObjectRoom(); }
   }
@@ -79,7 +100,7 @@ export function initUI(api) {
     dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDialogs(); });
   }
   objectPanel.addEventListener('click', (e) => { if (e.target === objectPanel) api.clearSelection(); });
-  for (const sel of ['#tw-close', '#bd-close', '#od-close', '#st-close']) {
+  for (const sel of ['#tr-close', '#cv-close', '#ec-close', '#tw-close', '#bd-close', '#od-close', '#st-close']) {
     $(sel).addEventListener('click', closeDialogs);
   }
   $('#ob-close').addEventListener('click', () => api.clearSelection());
@@ -402,7 +423,11 @@ export function initUI(api) {
   const expandLabel = $('#expand-map-label');
   function syncExpand() {
     const next = EXPANSIONS[world.expansionIndex];
-    expandBtn.disabled = !next;
+    expandBtn.disabled = !next || buildingDistrict();
+    if (buildingDistrict()) {
+      expandLabel.textContent = next.name + ' under construction';
+      return;
+    }
     expandLabel.textContent = next ? `Expand · ${next.name}` : 'Map fully expanded';
   }
   expandBtn.addEventListener('click', () => {
@@ -450,6 +475,8 @@ export function initUI(api) {
 
   function setMode(next, def) {
     const inside = next === 'interior';
+    driveInside = inside;
+    refreshDriveButton();
     minimapCard.classList.toggle('hidden', inside || povActive || walkActive);
     compassEl.classList.toggle('hidden', inside || povActive || walkActive);
     interiorBar.classList.toggle('hidden', !inside || povActive || walkActive || walkActive);
@@ -465,6 +492,7 @@ export function initUI(api) {
 
   function setPov(robot, indoors = false) {
     povActive = !!robot;
+    refreshDriveButton();
     povBar.classList.toggle('hidden', !povActive);
     if (!robot) return;
     povRobot.textContent = robot.name;
@@ -478,15 +506,51 @@ export function initUI(api) {
 
   const walkBar = $('#walk-bar');
   const walkBtn = $('#nav-walk');
+  const driveBtn = $('#nav-drive');
+  const walkHint = walkBar.querySelector('.pov-hint');
+  const originalHint = walkHint.textContent;
+  let driveInside = false;
+  let loadingDrive = false;
+  function refreshDriveButton() {
+    driveBtn.disabled = driveInside || loadingDrive || walkActive || povActive;
+  }
+  driveBtn.addEventListener('click', async () => {
+    loadingDrive = true;
+    refreshDriveButton();
+    driveBtn.setAttribute('aria-busy', 'true');
+    try {
+      await api.startDrive();
+    } catch (error) {
+      console.error(error);
+      toast('Could not load Citizen. Try Drive again.');
+    } finally {
+      loadingDrive = false;
+      driveBtn.removeAttribute('aria-busy');
+      refreshDriveButton();
+    }
+  });
   const walkLocation = $('#walk-location');
   walkBtn.addEventListener('click', () => (api.isWalking() ? api.exitWalk() : api.startWalk()));
   $('#walk-exit').addEventListener('click', () => api.exitWalk());
 
-  function setWalk(on, label = '') {
+  function setDriveSpeed(speed) {
+    const label = 'Citizen · ' + speed.toFixed(1) + ' m/s';
+    if (walkLocation.textContent !== label) walkLocation.textContent = label;
+  }
+
+  function setWalk(on, label = '', driving = false) {
+    document.body.classList.toggle('driving', driving);
+    driveBtn.classList.toggle('active', driving);
+    driveBtn.setAttribute('aria-pressed', String(driving));
+    walkBtn.disabled = driving;
+    walkBar.querySelector('b').textContent = driving ? 'Driving' : 'Walking';
+    walkHint.textContent = driving ? 'W/S throttle · A/D steer · Shift boost · Hold R to look back · Esc exits' : originalHint;
+    $('#walk-exit').textContent = driving ? 'Exit drive' : 'Exit walk';
     walkActive = on;
+    refreshDriveButton();
     walkBar.classList.toggle('hidden', !on);
-    walkBtn.classList.toggle('active', on);
-    walkBtn.setAttribute('aria-pressed', String(on));
+    walkBtn.classList.toggle('active', on && !driving);
+    walkBtn.setAttribute('aria-pressed', String(on && !driving));
     walkLocation.textContent = label;
     if (!on) return;
     minimapCard.classList.add('hidden');
@@ -651,7 +715,7 @@ export function initUI(api) {
 
   function syncRobots() {
     const all = api.robots();
-    const deployed = all.filter((r) => r.source !== 'seed').length;
+    const deployed = all.filter((r) => r.source === 'deploy').length;
     robotStat.textContent = `${all.length} robot${all.length === 1 ? '' : 's'}`;
     robotsSummary.textContent =
       `${all.length} in town · ${deployed} deployed by you · ${ROBOT_TYPES.length} models`;
@@ -675,7 +739,7 @@ export function initUI(api) {
     statSpaces.textContent = String(spaces.length);
     statObjects.textContent = String(spaces.reduce((n, s) => n + s.objects.length, 0));
     statModels.textContent = String(ROBOT_TYPES.length);
-    statDeployed.textContent = String(api.robots().filter((r) => r.source !== 'seed').length);
+    statDeployed.textContent = String(api.robots().filter((r) => r.source === 'deploy').length);
   }
 
   viewBtns.forEach((btn) => btn.addEventListener('click', () => showView(btn.dataset.view)));
@@ -690,6 +754,7 @@ export function initUI(api) {
   syncRobots();
   syncTown();
   subscribe(() => {
+    syncExpand();
     renderGallery();
     redrawStatic();
     syncRobots();
@@ -712,6 +777,7 @@ export function initUI(api) {
     setMode,
     setPov,
     setWalk,
+    setDriveSpeed,
     showSpacePrompt,
     hideSpacePrompt,
     isFunctionsOpen: fns.isOpen,

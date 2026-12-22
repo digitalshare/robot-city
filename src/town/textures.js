@@ -56,7 +56,17 @@ export function facadeTexture(wU, hU, o = {}) {
   const bottom = H - base;
   const fh = (bottom - top) / floors;
 
+  const mask = document.createElement('canvas');
+  mask.width = W;
+  mask.height = H;
+  const lit = mask.getContext('2d');
+  const lights = rng(seed + 513);
+  lit.fillStyle = '#fff';
+  function illuminate(x, y, w, h) {
+    if (lights() < .42) lit.fillRect(x+1, y+1, w-2, h-2);
+  }
   const win = (wx, wy, ww, wh) => {
+    illuminate(wx, wy, ww, wh);
     const g = x.createLinearGradient(0, wy, 0, wy + wh);
     g.addColorStop(0, '#e8f6fd');
     g.addColorStop(0.5, glass);
@@ -72,6 +82,14 @@ export function facadeTexture(wU, hU, o = {}) {
     x.strokeRect(wx, wy, ww, wh);
   };
 
+  if (style === 'glass' || style === 'ribbon') {
+    const step = style === 'glass' ? 2 : 1.5;
+    for (let f=0; f<floors; f++) {
+      for (let u=step; u<wU; u+=step) {
+        illuminate((u-step)*PPU, top+fh*(f+.28), step*PPU, .46*fh);
+      }
+    }
+  }
   if (style === 'glass') {
     x.fillStyle = glass;
     x.fillRect(0, top, W, bottom - top);
@@ -164,7 +182,9 @@ export function facadeTexture(wU, hU, o = {}) {
     x.fillRect(W / 2 - dw * 0.75, H - base - dh - PPU * 0.35, dw * 1.5, PPU * 0.35);
   }
 
-  return finish(c);
+  const facade = finish(c);
+  facade.userData.windows = finish(mask);
+  return facade;
 }
 
 export function roofTexture(wU, dU, color = '#c9d1d8') {

@@ -33,6 +33,18 @@
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M4 21V9l5-3v15M13 21V5l7 3v13M7 12h.01M7 16h.01M16 11h.01M16 15h.01"/></svg>
         Town Overview
       </button>
+      <button class="nav-btn" data-view="economy">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M6 15l5-6 4 3 6-8m-6 0h6v6"/></svg>
+        Economy
+      </button>
+      <button class="nav-btn" data-view="civic">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-6 10 6H2M5 11v7m7-7v7m7-7v7M2 21h20"/></svg>
+        City Hall
+      </button>
+      <button class="nav-btn" data-view="transport">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="16" rx="4"/><path d="M4 12h16M8 15v1m8-1v1M7 19v3m10-3v3"/></svg>
+        Transport
+      </button>
       <button class="nav-btn" data-view="buildings">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4M9 10h.01M15 10h.01M12 13h.01"/></svg>
         Buildings
@@ -48,6 +60,10 @@
       <button class="nav-btn" data-view="settings">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.15-1.45l2-1.55-2-3.46-2.37.95A7 7 0 0 0 14 5.05L13.6 2.5h-3.2L10 5.05a7 7 0 0 0-2.48 1.44l-2.37-.95-2 3.46 2 1.55A7 7 0 0 0 5 12c0 .49.05.97.15 1.45l-2 1.55 2 3.46 2.37-.95A7 7 0 0 0 10 18.95l.4 2.55h3.2l.4-2.55a7 7 0 0 0 2.48-1.44l2.37.95 2-3.46-2-1.55c.1-.48.15-.96.15-1.45z"/></svg>
         Settings
+      </button>
+      <button class="nav-btn" id="nav-drive" aria-pressed="false" title="Drive a Citizen robot on the streets">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="4"/><path d="M12 2v4M7 12h10M6 19v3m12-3v3"/></svg>
+        Drive
       </button>
       <button class="nav-btn" id="nav-walk" aria-pressed="false" title="Walk around in first person (WASD to move, arrow keys to look)">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="4.5" r="1.8"/><path d="m9 21 2.5-6-2-3 1.5-4 4 1.5 2 3M11 8 8 10.5M11.5 15 15 17l1 4"/></svg>
@@ -144,7 +160,7 @@
       <header class="rb-head">
         <div class="rb-head-text">
           <h2 id="rb-title">Robots</h2>
-          <p class="muted rb-sub">Deployed robots on the left, the model library underneath. Pick one to manage it.</p>
+          <p class="muted rb-sub">Select a robot to manage its shift, explore its social life or chat.</p>
         </div>
         <button id="rb-close" type="button" title="Close">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -166,7 +182,26 @@
               <p class="muted">Pick a robot on the left to manage it, or a model from the library to deploy one into a building.</p>
             </div>
             <div id="rb-item" class="rb-block hidden">
-              <h3 id="rb-item-h" class="rb-item-h">Robot</h3>
+              <div class="rb-profile-head">
+                <h3 id="rb-item-h" class="rb-item-h">Robot</h3>
+                <div role="group" aria-label="Robot profile">
+                  <button id="rb-manage" aria-pressed="true">Manage</button>
+                  <button id="rb-social" aria-pressed="false">Social life</button>
+                </div>
+              </div>
+              <section id="rb-life" class="hidden" aria-label="Social life">
+                <div class="life-profile">
+                  <div><strong id="life-trait"></strong><span id="life-period"></span></div>
+                  <p id="life-description"></p>
+                  <small>Preferred routine</small>
+                  <p id="life-plan"></p>
+                </div>
+                <h4 id="life-count">Connections</h4>
+                <div id="life-links"></div>
+                <h4>Street journal</h4>
+                <div id="life-events"></div>
+              </section>
+              <div class="rb-block" id="rb-management">
               <div class="rb-field">
                 <label for="rb-name">Name</label>
                 <input id="rb-name" type="text" maxlength="32" spellcheck="false" autocomplete="off" />
@@ -200,18 +235,22 @@
                 <button id="rb-save" type="button" class="btn-ghost">Save</button>
                 <button id="rb-remove" type="button" class="btn-ghost">Remove</button>
               </div>
+              </div>
               <section id="rb-chat" class="rb-chat" aria-label="Private robot chat">
                 <div class="rb-chat-head">
                   <b>Private chat</b>
                   <span id="rb-chat-status" class="muted">Memory-backed</span>
                 </div>
+                <div id="life-prompts" class="hidden">
+                  <button>Personality</button><button>Friends</button><button>Routine</button><button>Memories</button><button>Notes</button>
+                </div>
                 <div id="rb-chat-messages" class="rb-chat-messages"></div>
                 <form id="rb-chat-form" class="rb-chat-form">
-                  <textarea id="rb-chat-input" rows="2" maxlength="2000" placeholder="Talk to this robot…"></textarea>
+                  <textarea id="rb-chat-input" rows="2" maxlength="2000" placeholder="Ask for status or history, or chat with the AI…"></textarea>
                   <button id="rb-chat-send" type="submit" class="btn-primary">Send</button>
                 </form>
+                <small class="hidden" id="life-help">Type “remember” followed by a note to save it in this browser. “Forget notes” clears the last five saved notes for this robot.</small>
               </section>
-              </div>
             </div>
             <div id="rb-type-item" class="rb-block hidden">
               <h3 id="rb-type-name" class="rb-item-h">Model</h3>
@@ -230,8 +269,208 @@
           <aside class="rb-preview">
             <canvas id="rb-canvas" width="260" height="200"></canvas>
             <p id="rb-preview-note" class="muted rb-preview-note hidden">3D preview is not available in this browser.</p>
+              <section class="shift hidden" aria-label="Current assignment">
+                <div class="shift-line"><b id="shift-duty"></b><span id="shift-energy"></span></div>
+                <progress id="shift-battery" aria-label="Battery" max="100"></progress>
+                <div id="shift-route"></div>
+                <div class="shift-line">
+                  <select id="shift-destination" aria-label="Delivery destination"></select>
+                </div>
+                <div class="shift-line">
+                  <button type="button" id="shift-dispatch" class="btn-primary">Deliver</button>
+                  <button type="button" id="shift-charge" class="btn-ghost">Charge</button>
+                </div>
+                <details><summary id="shift-total"></summary><ol id="shift-log"></ol></details>
+              </section>
           </aside>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="transport-panel" class="dlg hidden" role="dialog" aria-modal="true" aria-labelledby="tr-title">
+    <div class="dlg-card">
+      <header class="dlg-head">
+        <div class="dlg-head-text">
+          <h2 id="tr-title">Island transport</h2>
+          <p class="muted dlg-sub">Core island · Live operations this session</p>
+        </div>
+        <button id="tr-close" class="dlg-close" aria-label="Close transport">×</button>
+      </header>
+      <div class="dlg-body pane">
+        <div class="ec-stats">
+          <div><span>Passenger trips</span><strong id="tr-trips"></strong><small id="tr-riders"></small></div>
+          <div><span>Road speed</span><strong id="tr-speed"></strong><small id="tr-queue"></small></div>
+          <div><span>Bus charging</span><strong id="tr-energy"></strong><small>Drawn from the city grid</small></div>
+        </div>
+        <div class="cv-columns">
+          <section>
+            <h3>Ring road</h3>
+            <canvas id="tr-map" width="620" height="520" aria-label="Live ring road vehicles, stops and traffic lights"></canvas>
+            <small><b>●</b> Bus &nbsp; ● Car &nbsp; <em>◆</em> Rescue &nbsp; ◉ Signal</small>
+          </section>
+          <section>
+            <h3>Electric loop</h3>
+            <p>Select a bus or stop to visit it on the map.</p>
+            <div id="tr-buses"></div>
+            <div id="tr-stops"></div>
+            <h3>Emergency lane</h3>
+            <p id="tr-response"></p>
+            <button id="tr-call">Simulate a roadside emergency</button>
+            <button id="tr-visit">Locate rescue van</button>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="civic-panel" class="dlg hidden" role="dialog" aria-modal="true" aria-labelledby="cv-title">
+    <div class="dlg-card">
+      <header class="dlg-head">
+        <div class="dlg-head-text"><h2 id="cv-title">City Hall</h2><p class="muted dlg-sub">Council meets every 30 seconds of outdoor simulation.</p></div>
+        <span id="cv-next"></span>
+        <button id="cv-close" class="dlg-close" aria-label="Close City Hall">×</button>
+      </header>
+      <div class="dlg-body pane">
+        <div class="ec-stats">
+          <div><span>Population</span><strong id="cv-pop"></strong><small id="cv-growth"></small></div>
+          <div><span>Treasury</span><strong id="cv-cash"></strong><small id="cv-budget"></small></div>
+          <div><span>Traffic control</span><strong id="cv-routing"></strong><small id="cv-load"></small></div>
+        </div>
+        <div class="ec-switch" id="cv-tabs" role="group" aria-label="City Hall pages">
+          <button id="cv-policy" aria-pressed="true">Budget &amp; housing</button>
+          <button id="cv-planning" aria-pressed="false">Development</button>
+        </div>
+        <div id="cv-projects" class="hidden">
+          <div class="cv-columns">
+            <section>
+              <h3>Resident ballot</h3>
+              <p>Each robot picks one affordable project based on its interests, job, battery and city shortages. A tie favors the cheaper project.</p>
+              <div id="cv-ballot"></div>
+            </section>
+            <section>
+              <h3 id="cv-lead"></h3>
+              <p id="cv-funds"></p>
+              <button id="cv-vote">Hold vote &amp; fund winner</button>
+              <label><input type="checkbox" id="cv-evolve">Automatic development</label>
+              <p>Vote at council meetings when crews are free. Spend from shared stock and keep 100 cr in reserve.</p>
+              <div id="cv-site" class="hidden">
+                <h3 id="cv-work"></h3>
+                <progress id="cv-progress" max="1" aria-label="Construction progress"></progress>
+                <p id="cv-stage"></p>
+                <button id="cv-visit">Visit construction site</button>
+              </div>
+              <p id="cv-decision" role="status"></p>
+              <small id="cv-built"></small>
+            </section>
+          </div>
+        </div>
+        <div id="cv-policies" class="cv-columns">
+          <section>
+            <label><input type="checkbox" id="cv-auto">Automatic council</label>
+            <p>Adjust taxes from 8 to 14%, fund services and build when full. Keep 100 cr in reserve.</p>
+            <label for="cv-tax">City tax <output id="cv-rate"></output></label>
+            <input type="range" id="cv-tax" min="0" max="20" step="1">
+            <p>Based on 10 cr per robot each round. Above 15%, arrivals stop.</p>
+            <h3>Services for next round</h3>
+            <div id="cv-services"></div>
+            <small>Paid in order while funds last.</small>
+          </section>
+          <section>
+            <h3>Residential development</h3>
+            <p>Each block houses eight robots. The housing office welcomes two per round at up to 10% tax, one at 11–15%.</p>
+            <div id="cv-homes"></div>
+            <button id="cv-build">Build apartments · 220 cr</button>
+            <p id="cv-feedback" role="status"></p>
+            <h3>Last council meeting</h3>
+            <p id="cv-report"></p>
+            <small id="cv-active"></small>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="economy-panel" class="dlg hidden" role="dialog" aria-modal="true" aria-labelledby="ec-title">
+    <div class="dlg-card">
+      <header class="dlg-head">
+        <div class="dlg-head-text">
+          <h2 id="ec-title">City economy</h2>
+          <p class="muted dlg-sub">Manage warehouse stock, trade goods and power the fleet.</p>
+        </div>
+        <span id="ec-clock"></span>
+        <button id="ec-close" class="dlg-close" aria-label="Close economy">×</button>
+      </header>
+      <div class="dlg-body pane">
+        <div class="ec-stats">
+          <div><span>Treasury</span><strong id="ec-balance"></strong><small id="ec-flow"></small></div>
+          <div><span>Deliveries</span><strong id="ec-delivered"></strong><small id="ec-transit"></small></div>
+          <div><span>Power reserve</span><strong id="ec-power"></strong><small id="ec-load"></small></div>
+        </div>
+        <div class="ec-heading ec-pages">
+          <div class="ec-switch" role="group" aria-label="Economic management">
+            <button id="ec-market-tab" aria-pressed="true">Market &amp; power</button>
+            <button id="ec-business-tab" aria-pressed="false">Businesses &amp; adviser</button>
+          </div>
+          <span id="ec-round"></span>
+        </div>
+        <div class="ec-layout hidden" id="ec-business">
+          <section>
+            <h3>Business district</h3>
+            <p>Build on a free city lot. Hire one robot per business to deliver goods from its home. Each delivery pays the robot 5 credits.</p>
+            <div id="ec-firms"></div>
+            <p id="ec-feedback" role="status"></p>
+          </section>
+          <section class="ec-adviser">
+            <h3>Economic adviser</h3>
+            <p>Compare stock and pickup demand. Review the proposed trade before placing an order.</p>
+            <div class="ec-tools">
+              <button id="ec-local">Local analysis</button>
+              <button id="ec-ask">Ask AI</button>
+            </div>
+            <div class="ec-proposal" aria-live="polite">
+              <small id="ec-source"></small>
+              <b id="ec-choice"></b>
+              <p id="ec-reason"></p>
+              <button id="ec-apply">Confirm trade</button>
+            </div>
+            <p>Ask AI sends aggregate market data to the model selected in Settings. Local analysis works offline.</p>
+          </section>
+        </div>
+        <div class="ec-layout" id="ec-market">
+          <section class="ec-market">
+            <div class="ec-heading"><h3>Warehouse market</h3>
+              <label>Units <select id="ec-lot"><option>1</option><option>5</option><option>10</option></select></label>
+            </div>
+            <p>Lot prices in credits. Stock levels and demand change prices every 30 seconds.</p>
+            <div id="ec-goods"></div>
+            <div id="ec-receipt" role="status">Deliveries use one unit at pickup. Sell spare stock or buy goods to clear a shortage.</div>
+          </section>
+          <section class="ec-grid">
+            <h3>Power plant</h3>
+            <p id="ec-generation-rate"></p>
+            <progress id="ec-meter" aria-label="Power reserve"></progress>
+            <dl>
+              <dt>Generated</dt><dd id="ec-gen"></dd>
+              <dt>Robot charging</dt><dd id="ec-charging"></dd>
+              <dt>Production</dt><dd id="ec-production"></dd>
+            </dl>
+            <label><input type="checkbox" id="ec-auto"> Run production</label>
+            <p id="ec-output-rate"></p>
+            <button type="button" id="ec-refill">Buy 10 kWh · 25 cr</button>
+          </section>
+        </div>
+        <section class="ec-history">
+          <div class="ec-heading">
+            <div class="ec-switch" role="group" aria-label="Activity">
+              <button id="ec-transactions" aria-pressed="true">Transactions</button>
+              <button id="ec-shipments" aria-pressed="false">Shipments</button>
+            </div>
+            <span id="ec-order">Newest first</span>
+          </div>
+          <div id="ec-freight" class="hidden"></div>
+          <ol id="ec-ledger"></ol>
+        </section>
       </div>
     </div>
   </div>
@@ -363,6 +602,18 @@
             <h3 class="cfg-h">Display</h3>
             <label class="opt"><input type="checkbox" id="opt-shadows" checked /> Soft shadows</label>
             <label class="opt"><input type="checkbox" id="opt-rotate" /> Auto-rotate camera</label>
+            <fieldset id="climate">
+              <legend>City atmosphere</legend>
+              <label class="opt" for="city-hour">Local time <output id="city-clock">14:00</output></label>
+              <input id="city-hour" type="range" min="0" max="1439" value="840" aria-label="City time in minutes" />
+              <label class="opt"><input type="checkbox" id="city-cycle" /> Day/night cycle · 8 minutes</label>
+              <label class="opt">Weather
+                <select id="city-weather"><option value="clear">Clear</option><option value="rain">Rain</option><option value="mist">Mist</option><option value="storm">Thunderstorm</option><option value="auto">Automatic</option></select>
+              </label>
+              <output id="city-conditions">Clear · Dry roads</output>
+              <label class="opt"><input type="checkbox" id="city-flash" /> Lightning flashes</label>
+              <label class="opt"><input type="checkbox" id="city-thunder" /> Thunder sound</label>
+            </fieldset>
             <div id="functions-config">
               <h3 class="cfg-h">Functions</h3>
               <p class="muted fn-hint">Every AI function call: the system prompt it sends, and what each call actually sent.</p>

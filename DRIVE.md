@@ -1,0 +1,113 @@
+# Drive a Citizen
+
+Run `npm ci` and `npm run dev`. In town view select **Drive**. The first launch downloads the Rapier WebAssembly bundle and the Blender model. No AI credentials are needed.
+
+Use W/S to drive forward or reverse, A/D to steer, Shift to boost, and hold R to look behind. Arrow keys also work. Release the throttle to brake. Push the striped orange crate toward the roundabout. Escape or **Exit drive** restores the previous camera.
+
+Each session creates a separate Citizen and crate on the south road. They reset on exit. The 60 Hz simulation uses an upright cylinder for the robot, a dynamic box for the crate and circular barriers for building footprints and the central plaza. The ground is level. Grass limits motor speed to 72% of the road speed. The driver can reach the south pier and sector links but stops at open water. Tree trunks, street lamps and parked cars have simplified colliders. Street robots follow the road graph, steer around nearby obstacles and block the driver and cargo through moving collision shapes. They remain under route control when bumped.
+
+## City atmosphere and fleet
+
+In **Settings → Display → City atmosphere**, drag the local time slider or enable the eight-minute day/night cycle. Choose Clear, Rain, Mist, Thunderstorm or Automatic. Automatic weather moves through clear skies, mist, rain, a storm, rain and clear skies in 45-second outdoor stages. Weather settings last for the session. Thunder sound is opt-in. Lightning flashes start disabled if the browser requests reduced motion.
+
+Rain wets the pavement over several seconds. After a storm, grip returns gradually as the roads dry. Full saturation reduces available braking acceleration by 40% for Drive and road traffic. Mist lowers target speeds even on dry pavement. The settings readout shows current grip and lighting.
+
+Night brings lit windows. Low visibility and darkness activate vehicle headlights and the street lamps on the core island and south pier. The closest two lamps and two vehicle pairs illuminate nearby objects. A shared reflection camera shows the city on wet pavement at street level and fades out for overhead views.
+
+All six roster types use detailed shared meshes indoors and within 28 units of the outdoor camera. The crowd keeps a pool of 24 rendered robots and continues simulating the rest. The Blender Citizen is the player vehicle.
+
+## Validation and assets
+
+Run `node --test scripts/*.test.mjs` for movement and collision checks. Run `npm run build` to verify the production bundle.
+
+The checked-in model is ready to use. To regenerate it with Blender 4.3, run `blender -b --python-exit-code 1 -P scripts/build-citizen.py` from the repository root. The script overwrites `src/assets/Citizen.glb`. Keep the six Wheel groups pivoted at their axles so the drive renderer can spin them independently.
+
+## Robot shifts
+
+Choose **Robots** and select a deployed robot. Each starts its own assignment automatically. Couriers, medics, haulers and citizens carry parcels from home. Sentinels inspect buildings and scholars make research visits. Orange packages indicate pickup. Use **Deliver** to assign a destination before pickup. A robot already carrying cargo finishes its current delivery first.
+
+Four mint lightning symbols mark charging pads on the ring road. Robots divert at 24% battery and resume their assignment when full. **Charge** requests an early stop. The activity log keeps the six most recent events. Assignments, battery, completed counts and the log are saved with the roster in this browser. After a reload robots start on fresh road positions. A charging robot routes back to its station. The street simulation pauses while viewing an interior.
+
+Ask for **status** or **history** in robot chat for a direct local reply. Other messages go through the Vite development server's configured AI service. The service receives the selected robot's current work and recent events as context. See `agent-service/README.md` for provider configuration. AI replies are informational. Use the assignment controls to change a route.
+
+## City economy
+
+Open **Economy** to manage 600 starting credits, a 120 kWh grid and three depots. **Units** selects lots of 1, 5 or 10. Each button shows the total price for that lot. The table shows opening prices. Every 30 simulation seconds, stock levels and a repeating demand cycle adjust both trading prices by the same amount. The spread stays positive. Standard delivery rewards stay fixed.
+
+| Depot | Stock | Capacity | Buy / sell per unit | Delivery reward |
+| --- | --- | ---: | ---: | ---: |
+| Warehouse & Logistics | Supplies | 80 | 8 / 5 | 14 |
+| Factory | Machine parts | 60 | 14 / 10 | 23 |
+| Hospital | Medical kits | 40 | 20 / 15 | 32 |
+
+At pickup, haulers draw parts, medics draw kits and other delivery robots draw supplies. The depots share stock citywide, so robots still pick up at home. A pickup waits if stock is empty and resumes after production or a purchase. Payment arrives at drop-off. Inspections and research visits pay 6 credits and use no stock. Removing a loaded robot returns the unit or sells it if the depot is full.
+
+The plant generates up to 15 kWh per simulation minute. Every 10 simulation seconds, each depot with space makes one unit if it can spend 0.5 kWh without touching the 10 kWh charging reserve. Turn off **Run production** to conserve power. Charging a robot from empty takes 1 kWh. An import costs 25 credits for 10 kWh and requires space for the full amount.
+
+**Shipments** lists blocked pickups first. Select a row to manage that robot. **Transactions** lists the last 30 payments and trades. Economy data and cargo save together with the browser roster. The economy pauses indoors and while the app is closed.
+
+## Businesses and economic decisions
+
+In **Economy → Businesses & adviser**, choose **Build** to construct a city-owned business on an automatically selected clear lot. The city connects its entrance to the road network. **View on map** moves the camera to the building. You can build one of each design.
+
+| Business | Goods | Build or buy | Sell to cooperative |
+| --- | --- | ---: | ---: |
+| Harbor Market | Supplies | 160 cr | 96 cr |
+| Forge Works | Machine parts | 210 cr | 126 cr |
+| Nova Clinic | Medical kits | 260 cr | 156 cr |
+
+Hire one available robot per city-owned business. It repeatedly collects the business's goods at its home and delivers them to the shop. Each completed contract earns the city the standard delivery reward plus the current selling price and 4 credits. The robot receives 5 credits from the city per completed contract. Sales and payroll appear as separate transactions. The robot's shift panel shows cumulative wages.
+
+To change a contract, wait until the employee has unloaded, then **Release** it. Selling transfers ownership to the cooperative and leaves the building on the map. Buying it back allows hiring again. Business locations, ownership, wages, current quotes and assignments share the city save.
+
+**Local analysis** ranks feasible orders using pickup demand, inventory buffers and prices. **Ask AI** sends aggregate market figures and a list of permitted actions to your active model in Settings. It falls back to local analysis if the model is missing or unavailable. **Confirm trade** checks the quoted price, inventory and treasury before applying an order. A stale quote requires a fresh analysis.
+
+## City Hall
+
+Open **City Hall** from the map. With automatic council off, tax starts at zero and no services are requested. Turn it on to let the city adjust the rate, fund services and construct apartment blocks. Switch it off to resume your manual settings. Decisions take effect every 30 seconds of outdoor simulation. Manual construction takes effect immediately.
+
+Each robot contributes tax on a simulated 10-credit base per round. The treasury receives the citywide total rounded down, leaving individual job wages unchanged. Automatic rates are 14% below 350 credits, 8% above 900 and 10% otherwise. Automatic spending preserves 100 credits. Manual spending can use the full balance.
+
+- The housing office costs 22 credits. With at least 5 kWh in reserve, two robots move in at tax rates up to 10%, one at 11–15%, and none above 15%. Four blocks can house eight robots each. Select a block to visit it.
+- Grid support costs 18 credits and adds up to 8 kWh.
+- Adaptive routing costs 12 credits. A survey every three seconds counts approaching robots, weighting a stalled robot as three. At busy junctions the fleet can choose a less crowded route with the same number of hops. Traffic counts reset on reload.
+
+Services are paid in this order. Check Economy for construction, tax and service transactions. City Hall settings, buildings and residents share the local roster save.
+
+## Island transport
+
+Open **Transport** to see the core island ring. The outer lane carries eight cars and two electric buses. The inner lane is reserved for rescue. Select a bus, a stop or the van to move the camera to its current location. The circular display shows traffic lights, buses in mint, cars in white and rescue in coral.
+
+- On dry roads, vehicles accelerate at up to 3 m/s² and brake at 6 m/s². The simulation caps movement at the available gap for sudden obstructions. In Drive mode vehicles also have moving Rapier collision shapes.
+- Four signals cycle through green, amber and red. Funding adaptive routing at City Hall can shorten red when vehicles queue. Road queues also influence the robots' route choices.
+- Buses carry up to 12 simulated passengers per leg. Riders are aggregate demand separate from the robot roster. Each stop adds one waiting passenger every five simulation seconds up to 24. Boarding takes three seconds. The platform chargers share the grid with robot charging and retain buses if they lack energy for the next stop.
+- A roadside incident stops a car and dispatches the van. The van gets signal priority, spends four seconds on scene and releases the car. The next automatic call comes after 65 seconds. Use **Simulate a roadside emergency** to trigger one earlier.
+- The transport simulation runs outdoors. Vehicles, passenger counts and incidents reset on reload. Electricity use is recorded in the existing economy save.
+
+Rebuild the vehicle bodies with Blender 4.3 using `blender -b -t 2 -P scripts/build-transit.py` from the repository root. The runtime adds rolling wheels, brake lamps and the rescue light bar.
+
+## Robot social life
+
+Open **Robots**, select an individual and choose **Social life**. Select a connection to visit that robot's profile. Return to **Manage** for deployment details and first-person controls.
+
+Each robot has a stable personality based on its identity. Explorers favor the university, Neighbors the cafe, Athletes the stadium and Naturalists the park. Passing within four units on the street can start a short scripted conversation. Each robot waits six simulation seconds between conversations and the same pair waits at least 30 seconds. Two meetings make friends and five make close friends. Both robots keep the exchange in their journals.
+
+The city clock sets the routine. Use **Settings → City atmosphere** to change the time or run the day/night cycle. Robots focus on work from 06:00, take personal trips from noon, favor visits to a friend's home from 17:00 and return home from 22:00. Neighbors also favor friends in the afternoon. Robots consider a trip after every other job when they have at least 38% charge. Paid business shifts skip personal trips. Trips pay no credits, consume no cargo and can be interrupted by a delivery or charging request.
+
+**Personality**, **Friends**, **Routine**, **Memories** and **Notes** work offline. Type `remember the picnic is at noon` to save a note or `forget notes` to clear that robot's notes. The browser stores each robot's links, 12 recent journal entries and five notes of up to 160 characters each with the roster. Anyone using that browser profile can read them. Ordinary chat still uses the configured agent service, which receives personality, time of day and shift context. The browser excludes the local journal, contact list and notes from that request.
+
+## City development
+
+Open **City Hall → Development** to see a live ballot. **Hold vote & fund winner** commits the materials and credits immediately. **Automatic development** holds a vote at each 30-second council meeting if no project is active. It starts off, operates independently of automatic tax and housing policy, and can be switched off without interrupting construction.
+
+Each robot uses a local scoring rule to choose among affordable projects. Housing vacancies, power reserves and parts inventory affect scores across the city. Personalities, occupation, resident status and battery levels affect individual votes. The highest vote count wins, with lower credit cost breaking ties. No model credentials or network requests are needed.
+
+| Project | Credits | Supplies | Parts | Outdoor time | Result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Next neighborhood | 275 | 10 | 6 | 24 s | Four buildings, their crews and connected roads |
+| Turbine retrofit | 185 | 4 | 8 | 16 s | Generation rises from 15 to 24 kWh per minute |
+| Assembly annex | 210 | 6 | 5 | 18 s | Up to two parts per production cycle, each costing 0.5 kWh |
+
+Every project leaves at least 100 credits in the treasury at funding. Materials come from the same inventory as shipments and trade. If a vote stalls, check the ballot for shortages and use Economy to replenish stock. A funded project finishes even if stock runs low afterward.
+
+Use **Visit construction site** to watch assembly. Crews, roads and upgrade effects activate at completion. The roster save includes the current project, paid costs, completed upgrades and connected neighborhoods. The original **Expand** shortcut still connects a neighborhood immediately at no cost. It pauses during neighborhood construction so the same sector cannot open twice.

@@ -11,7 +11,7 @@ const ROAD_Y = 0.06;
 const DASH_Y = 0.12;
 
 let mats = null;
-function materials() {
+export function materials() {
   if (!mats) {
     mats = {
       road: new THREE.MeshStandardMaterial({ color: PALETTE.road, roughness: 1 }),
