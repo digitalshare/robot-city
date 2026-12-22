@@ -11,6 +11,7 @@ export const world = {
   sectors: [...SECTORS],
   land: [],
   roads: null,
+  fixtures: new Map(),
   obstacles: { circles: [], rings: [], segments: [] },
   review: null,
   pendingSite: null,
@@ -139,6 +140,7 @@ export function disposeGroup(group) {
     if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if (!m || m.userData.shared) continue;
+      m.emissiveMap?.dispose();
       m.map?.dispose();
       m.dispose();
     }

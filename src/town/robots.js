@@ -1,3 +1,8 @@
+import { development, restoreDevelopment } from './development.js';
+import { restoreSocial, removeContact } from './society.js';
+import { beds, council, restoreCouncil } from './governance.js';
+import { employer, firmId } from './business.js';
+import { economy, restoreEconomy, returnCargo } from './economy.js';
 import { rng } from './data.js';
 import { hashId, MAX_ROBOTS } from './spaces.js';
 import { objectMetrics, OBJ_SCALE_MIN, OBJ_SCALE_MAX } from './objects.js';
@@ -176,7 +181,7 @@ function identity() {
 
 function saveRoster() {
   try {
-    localStorage.setItem(ROSTER_KEY, JSON.stringify(world.robots.map((r) => ({
+    const robots = world.robots.map((r) => ({
       id: r.id,
       name: r.name,
       modelId: r.modelId,
@@ -185,8 +190,13 @@ function saveRoster() {
       speed: r.speed,
       home: r.home,
       source: r.source,
+      job: r.job,
+      social: r.social,
+      wages: r.wages || 0,
       agentKey: r.agentKey || `robot:${r.id}`,
-    }))));
+    }));
+    // One atomic write includes in-transit cargo and the corresponding stock deduction.
+    localStorage.setItem(ROSTER_KEY, JSON.stringify({ robots, economy, council, seq, development: { ...development, sectors: world.expansionIndex } }));
   } catch {
     // Persistence is an enhancement; the in-memory roster remains authoritative for this session.
   }
@@ -196,15 +206,26 @@ export function persistRoster() {
   saveRoster();
 }
 
-export function restoreRoster() {
+export function restoreRoster(mountBusiness, mountHousing, mountSector) {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(ROSTER_KEY) || 'null'); } catch { saved = null; }
+  if (Array.isArray(saved?.robots)) {
+    if (Number.isSafeInteger(saved.seq)) seq = Math.max(seq, saved.seq);
+    restoreEconomy(saved.economy);
+    if (mountBusiness) economy.firms.forEach(mountBusiness);
+    restoreCouncil(saved.council, mountHousing);
+    restoreDevelopment(saved.development, mountSector);
+    saved = saved.robots;
+  }
   if (!Array.isArray(saved)) return false;
   const buildings = new Set(world.buildings.map((b) => b.id));
   const current = new Map(world.robots.map((r) => [r.id, r]));
   const restored = [];
   for (const item of saved) {
-    if (!item || !buildings.has(item.home) || !robotTypeById(item.modelId)) continue;
+    if (!item || !buildings.has(item.home) || !robotTypeById(item.modelId)) {
+      returnCargo(item?.job);
+      continue;
+    }
     const base = current.get(item.id);
     const rec = base || {
       id: String(item.id),
@@ -217,11 +238,21 @@ export function restoreRoster() {
       source: item.source === 'deploy' ? 'deploy' : 'seed',
       agentKey: `robot:${item.id}`,
     };
-    Object.assign(rec, item, { agentKey: item.agentKey || `robot:${item.id}` });
+    Object.assign(rec, item, { social: item.social, agentKey: item.agentKey || `robot:${item.id}` });
+    // A restored walker starts on a fresh lane and must reach its pad again.
+    if (rec.job) {
+      if (!Number.isFinite(rec.job.battery) || !Array.isArray(rec.job.history) || !Number.isInteger(rec.job.completed)) delete rec.job;
+      else { rec.job.charging = false; rec.job.waiting = false; }
+    }
     restored.push(rec);
     if (rec.source === 'seed') seeded.add(rec.home);
     const n = Number(String(rec.id).match(/^rb-(\d+)$/)?.[1] || 0);
     seq = Math.max(seq, n);
+  }
+  const validIds = new Set(restored.map(r => r.id));
+  for (const rec of restored) restoreSocial(rec, validIds);
+  for (const firm of economy.firms) {
+    if (!restored.some(r=>r.id===firm.worker && r.home!==firmId(firm.key))) firm.worker=null;
   }
   if (!restored.length) return false;
   world.robots.splice(0, world.robots.length, ...restored);
@@ -268,7 +299,7 @@ function seedRobot(def, i) {
 export function seedCrews(defs) {
   const added = [];
   for (const def of defs) {
-    if (!def?.id || seeded.has(def.id)) continue;
+    if (!def?.id || def.apartments || seeded.has(def.id)) continue;
     seeded.add(def.id);
     const n = crewFor(def);
     for (let i = 0; i < n; i++) added.push(seedRobot(def, i));
@@ -276,9 +307,20 @@ export function seedCrews(defs) {
   return added;
 }
 
+export function fullHome(home) {
+  return world.buildings.some(b => b.id === home && b.apartments) && robotsOf(home).length >= beds;
+}
+
+export function welcomeResident(home) {
+  if (fullHome(home)) return null;
+  const rec = seedRobot({ id: home }, seq + 1);
+  rec.source = 'resident';
+  return rec;
+}
+
 export function deployRobot(modelId, homeId) {
   const type = robotTypeById(modelId);
-  if (!type || !homeId) return null;
+  if (!type || !homeId || fullHome(homeId)) return null;
   const { id, name } = identity();
   const rec = {
     id, name, modelId: type.id, color: type.color,
@@ -294,6 +336,9 @@ export function deployRobot(modelId, homeId) {
 export function updateRobot(id, patch) {
   const rec = robotById(id);
   if (!rec || !patch) return null;
+  const firm=employer(id);
+  if (patch.home && patch.home !== rec.home && fullHome(patch.home)) return null;
+  if (firm && patch.home===firmId(firm.key)) return null;
   if (patch.name !== undefined) {
     const name = String(patch.name ?? '').trim().slice(0, NAME_MAX);
     if (name) rec.name = name;
@@ -316,7 +361,11 @@ export function updateRobot(id, patch) {
 export function removeRobot(id) {
   const i = world.robots.findIndex((r) => r.id === id);
   if (i < 0) return false;
+  const firm=employer(id);
+  if (firm) firm.worker=null;
+  returnCargo(world.robots[i].job);
   world.robots.splice(i, 1);
+  removeContact(id);
   saveRoster();
   return true;
 }

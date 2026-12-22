@@ -1,3 +1,13 @@
+import { development, buildingDistrict, fundWinner, finishProject, progress } from './town/development.js';
+import { initConstruction, projectLocation } from './town/construction.js';
+import { societyReport, setSocietyTime } from './town/society.js';
+import { initTransit } from './town/transit-view.js';
+import { businessDef, construct, footprint } from './town/business.js';
+import { council, buildBlock, blockRadius, convene } from './town/governance.js';
+import { buildShop, buildApartments } from './town/shops.js';
+import { economy } from './town/economy.js';
+import { jobReport, dispatch, requestCharge } from './town/jobs.js';
+import { initAtmosphere } from './town/atmosphere.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -20,7 +30,7 @@ import {
 } from './town/interior.js';
 import {
   robotById, robotsOf, robotSummary, robotMetrics, robotRadius, robotKey, seedCrews, onDuty,
-  persistRoster, restoreRoster, deployRobot, updateRobot, removeRobot,
+  persistRoster, restoreRoster, welcomeResident, deployRobot, updateRobot, removeRobot,
 } from './town/robots.js';
 import {
   initCrowd, updateCrowd, syncCrowd, crowdStats, crowdRobotPos, crowdRobotView, pickCrowdRobot,
@@ -86,14 +96,23 @@ world.groups = groups;
 world.byId = byId;
 let vegetation = buildVegetation(scene);
 buildProps(scene);
+const updateTransit = initTransit(scene);
+const updateAtmosphere = initAtmosphere(scene, sun, terrain.water);
 
 // Every building staffs a crew, and the crew that is not on duty inside a room walks the streets.
 // Restore saved robot identities before seeding so a project restart keeps each robot's agent key.
-restoreRoster();
+restoreRoster(mountBusiness, mountHousing, mountSector);
+const construction = initConstruction(scene);
+construction.update();
+if (world.expansionIndex || economy.firms.length || council.blocks.length) {
+  refreshVegetation();
+  notify();
+}
 // seedCrews must run before initCrowd, which reads the roster it just filled.
 seedCrews(world.buildings);
 persistRoster();
 initCrowd(scene);
+addEventListener('pagehide', persistRoster);
 
 // Everything that was a hard-coded number for the core island is derived from reach(),
 // which returns exactly 110 until the first sector docks — so nothing moves until then.
@@ -158,30 +177,55 @@ function refreshVegetation() {
   vegetation = buildVegetation(scene);
 }
 
-function expandMap() {
+function mountSector(site) {
   const sector = EXPANSIONS[world.expansionIndex];
   if (!sector) return null;
   const index = world.expansionIndex++;
 
   dockSector(sector);
-  world.land.push(buildSectorLand(scene, sector));
+  world.land.push(site?.land || buildSectorLand(scene, sector));
   buildSectorRoads(sector);
 
   const defs = [];
   for (const b of sector.buildings) {
     const def = sectorBuildingDef(sector, b);
-    addBuilding(def, buildBuilding(scene, def));
+    addBuilding(def, site?.groups.get(def.id) || buildBuilding(scene, def));
     defs.push(def);
   }
   // sampled after the buildings exist so their footprints clear trees
   buildSectorVegetation(scene, sector, index);
 
-  seedCrews(defs);
-  persistRoster();
-  syncCrowd();
+  return { sector, added: defs.length, index, defs };
+}
+
+function openDistrict(site) {
+  const district = mountSector(site);
+  if (!district) return null;
+  refreshVegetation();
+  seedCrews(district.defs);
   applyScale();
-  notify();
-  return { sector, added: sector.buildings.length, index };
+  return district;
+}
+
+function expandMap() {
+  if (buildingDistrict()) return null;
+  const result = openDistrict();
+  if (!result) return null;
+  refreshResidents();
+  const { sector, added, index } = result;
+  return { sector, added, index };
+}
+
+function voteOnDevelopment() {
+  if (mode !== 'town' || placing || world.pendingSite || world.review)
+    return 'Return to the outdoor map and finish any placement first.';
+  const error = fundWinner();
+  if (!error) {
+    construction.update();
+    persistRoster();
+    notify();
+  }
+  return error;
 }
 
 // ---- placement mode ----
@@ -299,6 +343,62 @@ function beginReview(spec, site) {
   return { ok: true, id, def, spot, superseded: !!previous };
 }
 
+function connectBuilding(def) {
+  const nodeId = connectToGraph(`b:${def.id}`, def.pos[0], def.pos[1]);
+  const node = nodeId ? graphNode(nodeId) : null;
+  if (node) {
+    const dx = node.x - def.pos[0];
+    const dz = node.z - def.pos[1];
+    const len = Math.hypot(dx, dz);
+    if (len > def.footprint) {
+      const ux = dx / len;
+      const uz = dz / len;
+      const ax = def.pos[0] + ux * (def.footprint - 1);
+      const az = def.pos[1] + uz * (def.footprint - 1);
+      roadSegment(world.roads, ax, az, node.x, node.z, { width: 4 });
+      world.obstacles.segments.push({ ax, az, bx: node.x, bz: node.z, halfW: 5 });
+    }
+  }
+
+}
+
+function mountHousing(def) {
+  addBuilding(def, buildBuilding(scene, def, buildApartments));
+  connectBuilding(def);
+}
+
+function constructHousing() {
+  if (mode !== 'town' || world.pendingSite || world.review) return 'Return to the map and finish any placement first.';
+  const error = buildBlock(pickFreeSite(blockRadius), mountHousing);
+  if (!error) refreshVegetation();
+  return error;
+}
+
+function refreshResidents() {
+  syncCrowd();
+  persistRoster();
+  notify();
+}
+
+function mountBusiness(firm) {
+  const def = businessDef(firm);
+  addBuilding(def,buildBuilding(scene,def,buildShop));
+  connectBuilding(def);
+}
+
+function constructBusiness(key) {
+  if (mode !== 'town') return 'Return to the outdoor map to build.';
+  if (world.pendingSite || world.review) return 'Finish the current placement first.';
+  const error = construct(key,pickFreeSite(footprint));
+  if (error) return error;
+  mountBusiness(economy.firms.at(-1));
+  refreshVegetation();
+  syncCrowd();
+  persistRoster();
+  notify();
+  return null;
+}
+
 function commitReview() {
   const rv = world.review;
   if (!rv) return null;
@@ -310,22 +410,7 @@ function commitReview() {
   world.pendingSite = null;
   if (marker) marker.visible = false;
 
-  const nodeId = connectToGraph(`b:${rv.def.id}`, rv.def.pos[0], rv.def.pos[1]);
-  const node = nodeId ? graphNode(nodeId) : null;
-  if (node) {
-    const dx = node.x - rv.def.pos[0];
-    const dz = node.z - rv.def.pos[1];
-    const len = Math.hypot(dx, dz);
-    if (len > rv.def.footprint) {
-      const ux = dx / len;
-      const uz = dz / len;
-      const ax = rv.def.pos[0] + ux * (rv.def.footprint - 1);
-      const az = rv.def.pos[1] + uz * (rv.def.footprint - 1);
-      roadSegment(world.roads, ax, az, node.x, node.z, { width: 4 });
-      world.obstacles.segments.push({ ax, az, bx: node.x, bz: node.z, halfW: 5 });
-    }
-  }
-
+  connectBuilding(rv.def);
   refreshVegetation();
   syncCrowd();
   notify();
@@ -854,9 +939,25 @@ function startWalk() {
   return { ok: true };
 }
 
+async function startDrive() {
+  if (walk || pov || mode !== 'town') return;
+  const { loadDriver } = await import('./town/drive.js');
+  const driver = await loadDriver();
+  if (walk || pov || mode !== 'town') {
+    driver.dispose();
+    return;
+  }
+  startWalk();
+  walk.driver = driver;
+  scene.add(driver.robot, driver.box);
+  ui.setWalk(true, 'Citizen', true);
+  updateWalk(0);
+}
+
 function exitWalk() {
   if (!walk) return false;
   const { saved } = walk;
+  walk.driver?.dispose();
   walk = null;
   walkKeys.clear();
   camera.position.copy(saved.pos);
@@ -923,6 +1024,12 @@ function interiorWalkClamp(x, z) {
 
 function updateWalk(dt) {
   if (!walk) return;
+  if (walk.driver) {
+    const { x, z, yaw, speed } = walk.driver.update(dt, walkKeys, camera);
+    Object.assign(walk, { x, z, yaw, speed });
+    ui.setDriveSpeed(speed);
+    return;
+  }
   const turn = (walkKeys.has('ArrowLeft') ? 1 : 0) - (walkKeys.has('ArrowRight') ? 1 : 0);
   const tilt = (walkKeys.has('ArrowUp') ? 1 : 0) - (walkKeys.has('ArrowDown') ? 1 : 0);
   walk.yaw += turn * WALK_TURN * dt;
@@ -964,7 +1071,8 @@ function typingTarget(e) {
   return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 }
 addEventListener('keydown', (e) => {
-  if (!walk || typingTarget(e) || e.ctrlKey || e.metaKey || e.altKey || !WALK_CODES.has(e.code)) return;
+  if (!walk || typingTarget(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!WALK_CODES.has(e.code) && !(walk.driver && e.code === 'KeyR')) return;
   walkKeys.add(e.code);
   e.preventDefault();
 });
@@ -973,6 +1081,22 @@ addEventListener('blur', () => walkKeys.clear());
 
 // the record plus where it is standing right now: meshed in the room the camera is in, or out on
 // the street with the rest of the crowd
+function dispatchRobot(id, destination) {
+  const rec = robotById(id);
+  if (!rec || !dispatch(rec, destination)) return false;
+  persistRoster();
+  return true;
+}
+
+function chargeRobot(id) {
+  const rec = robotById(id);
+  const pos = crowdRobotPos(id);
+  if (!rec || !pos) return false;
+  requestCharge(rec, pos);
+  persistRoster();
+  return true;
+}
+
 function robotState(id) {
   const rec = robotById(id);
   if (!rec) return null;
@@ -983,6 +1107,8 @@ function robotState(id) {
   const r2 = (v) => Math.round(v * 100) / 100;
   return {
     ...robotSummary(rec),
+    job: jobReport(rec),
+    society: societyReport(rec),
     indoors: !!walker,
     pos: at ? [r2(at.x), r2(at.z)] : null,
   };
@@ -1012,6 +1138,29 @@ function generateDefaultSpace(id) {
 }
 
 const ui = initUI({
+  voteOnDevelopment,
+  visitProject(key) {
+    const location = projectLocation(key);
+    if (!location) return;
+    exitInterior();
+    const [x, z] = location;
+    const district = key === 'district';
+    const target = new THREE.Vector3(x, district ? 0 : 9, z);
+    startTween(target, target.clone().add(district
+      ? new THREE.Vector3(52, 104, 91) : new THREE.Vector3(22, 16, 27)));
+  },
+  visitRoad(x, z) {
+    exitInterior();
+    const angle = Math.atan2(x, z) + .85;
+    startTween(new THREE.Vector3(x, 1, z),
+      new THREE.Vector3(x + 14 * Math.sin(angle), 8, z + 14 * Math.cos(angle)));
+  },
+  constructHousing() {
+    const error = constructHousing();
+    if (!error) refreshResidents();
+    return error;
+  },
+  constructBusiness,
   flyTo,
   flyToPoint,
   zoomBy,
@@ -1043,6 +1192,8 @@ const ui = initUI({
     : null),
   robots: () => world.robots.map(robotSummary),
   robot: robotState,
+  dispatchRobot,
+  chargeRobot,
   deployRobot: deployRobotInto,
   saveRobot,
   dropRobot,
@@ -1050,6 +1201,7 @@ const ui = initUI({
   firstPersonRobot,
   exitRobotPov,
   startWalk,
+  startDrive,
   exitWalk,
   isWalking: () => !!walk,
   // the whole standing room as plain data: what a /space redesign is sent as its reference
@@ -1279,7 +1431,7 @@ let lastNow = performance.now();
 function tick(now) {
   requestAnimationFrame(tick);
 
-  const dt = Math.min(0.05, (now - lastNow) / 1000);
+  const dt = THREE.MathUtils.clamp((now - lastNow) / 1000, 0, 0.05);
   lastNow = now;
 
   if (tween) {
@@ -1306,7 +1458,7 @@ function tick(now) {
   }
 
   const t = controls.target;
-  const limit = reach();
+  const limit = buildingDistrict() ? Math.max(reach(), 160) : reach();
   const tr = Math.hypot(t.x, t.z);
   if (tr > limit) {
     t.x *= limit / tr;
@@ -1314,7 +1466,23 @@ function tick(now) {
   }
 
   // the interior branch returned above, so the street crowd is the only walkers running here
-  updateCrowd(dt, now, camera);
+  setSocietyTime(updateAtmosphere(camera, dt));
+  const vehicles = updateTransit(dt, walk?.driver, camera);
+  updateCrowd(dt, now, camera, walk?.driver, vehicles);
+  construction.update();
+  if (development.project && progress() >= 1 && finishProject(() => openDistrict(construction.site))) {
+    construction.update();
+    refreshResidents();
+    ui.toast(development.report);
+  }
+  if (convene(constructHousing, welcomeResident)) {
+    if (development.auto && !development.project) {
+      const error = voteOnDevelopment();
+      if (error) development.report = error;
+    }
+    if (council.active.includes('housing')) refreshResidents();
+    else persistRoster();
+  }
   if (pov) updatePovCamera();
   updateWalk(dt);
 
@@ -1384,11 +1552,13 @@ window.__robotTown = {
   sectors: () => world.sectors.map((s) => ({ id: s.id, name: s.name, offset: s.offset })),
   robots: () => world.robots.map(robotSummary),
   robot: robotState,
+  dispatchRobot,
+  chargeRobot,
   firstPersonRobot,
   exitRobotPov,
   startWalk,
   exitWalk,
-  walk: () => (walk ? { x: walk.x, z: walk.z, yaw: walk.yaw, pitch: walk.pitch, mode } : null),
+  walk: () => (walk ? { x: walk.x, z: walk.z, yaw: walk.yaw, pitch: walk.pitch, mode, driving: !!walk.driver, speed: walk.speed } : null),
   pov: () => (pov ? {
     id: pov.id,
     location: pov.location,

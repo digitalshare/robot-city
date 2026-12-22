@@ -3,6 +3,12 @@ import { PALETTE, BUILDINGS } from './data.js';
 import { facadeTexture, roofTexture, signTexture, stripeTexture, helipadTexture, ribTexture } from './textures.js';
 
 export function reg(m) {
+  if (m.map?.userData.windows) {
+    m.emissiveMap = m.map.userData.windows;
+    m.emissive.setHex(0xffc47c);
+    m.emissiveIntensity = 0;
+    m.roughness = .48;
+  }
   m.userData.baseEmissive = m.emissive.getHex();
   m.userData.baseEmissiveIntensity = m.emissiveIntensity;
   return m;

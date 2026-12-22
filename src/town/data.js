@@ -143,7 +143,7 @@ export const EXPANSIONS = [
     id: 'east-quay', name: 'East Quay', offset: [148, 0], scale: 0.66, spin: 0.4,
     anchor: 'g4', ring: 24, round: 8,
     buildings: [
-      { id: 'quay-depot',   name: 'Quay Depot',        type: 'warehouse',   k: 0, lr: 46, labelHeight: 11, footprint: 11, desc: 'Barrel-roofed freight hall serving the eastern berths.' },
+      { id: 'quay-depot',   name: 'Quay Depot',        type: 'warehouse',   k: 1, lr: 46, labelHeight: 11, footprint: 11, desc: 'Barrel-roofed freight hall serving the eastern berths.' },
       { id: 'quay-canteen', name: 'Dockside Canteen',  type: 'cafe',        k: 3, lr: 46, labelHeight: 7,  footprint: 6,  desc: 'Awning and umbrella tables within sight of the cranes.' },
       { id: 'quay-homes',   name: 'Quayside Homes',    type: 'residential', k: 5, lr: 46, labelHeight: 9,  footprint: 13, desc: 'Gabled cottages for the dock crews, built around a green.' },
       { id: 'quay-market',  name: 'Fish Market Hall',  type: 'mall',        k: 7, lr: 46, labelHeight: 11, footprint: 10, desc: 'Glass rotunda where the morning catch is traded.' },
@@ -153,7 +153,7 @@ export const EXPANSIONS = [
     id: 'north-ridge', name: 'North Ridge', offset: [0, -148], scale: 0.66, spin: 1.9,
     anchor: 'g8', ring: 24, round: 8,
     buildings: [
-      { id: 'ridge-school',  name: 'Ridge School',     type: 'university',  k: 0, lr: 46, labelHeight: 19, footprint: 13, desc: 'Clock-tower campus for the northern districts.' },
+      { id: 'ridge-school',  name: 'Ridge School',     type: 'university',  k: 1, lr: 46, labelHeight: 19, footprint: 13, desc: 'Clock-tower campus for the northern districts.' },
       { id: 'ridge-clinic',  name: 'North Clinic',     type: 'hospital',    k: 3, lr: 46, labelHeight: 12, footprint: 11, desc: 'Ribbon-window ward block with its own helipad.' },
       { id: 'ridge-homes',   name: 'Ridge Terraces',   type: 'residential', k: 5, lr: 46, labelHeight: 9,  footprint: 13, desc: 'Seven terraced houses climbing the ridge green.' },
       { id: 'ridge-green',   name: 'Ridge Green',      type: 'park',        k: 7, lr: 46, labelHeight: 8,  footprint: 12, desc: 'Pond and bandstand at the quiet end of the ridge.' },
@@ -163,7 +163,7 @@ export const EXPANSIONS = [
     id: 'west-marina', name: 'West Marina', offset: [-148, 0], scale: 0.66, spin: 3.3,
     anchor: 'g12', ring: 24, round: 8,
     buildings: [
-      { id: 'marina-cafe',   name: 'Marina Cafe',        type: 'cafe',      k: 0, lr: 46, labelHeight: 7,  footprint: 6,  desc: 'Striped awning right on the waterfront promenade.' },
+      { id: 'marina-cafe',   name: 'Marina Cafe',        type: 'cafe',      k: 1, lr: 46, labelHeight: 7,  footprint: 6,  desc: 'Striped awning right on the waterfront promenade.' },
       { id: 'marina-hotel',  name: 'Marina Hotel',       type: 'mall',      k: 3, lr: 46, labelHeight: 11, footprint: 10, desc: 'Glass atrium hosting visitors arriving by boat.' },
       { id: 'marina-park',   name: 'West Marina Park',   type: 'park',      k: 5, lr: 46, labelHeight: 8,  footprint: 12, desc: 'Lamp-lit promenade garden between the pontoons.' },
       { id: 'marina-hall',   name: 'Marina Sports Hall', type: 'sports',    k: 7, lr: 46, labelHeight: 11, footprint: 14, desc: 'Ribbed stadium bowl floodlit over the marina.' },
@@ -173,7 +173,7 @@ export const EXPANSIONS = [
     id: 'sunset-heights', name: 'Sunset Heights', offset: [104, 104], scale: 0.64, spin: 5.0,
     anchor: 'g2', ring: 24, round: 8,
     buildings: [
-      { id: 'heights-lab',     name: 'Sunset Labs',      type: 'research',    k: 0, lr: 46, labelHeight: 23, footprint: 10, desc: 'Glass tower and glowing mast overlooking the south-east.' },
+      { id: 'heights-lab',     name: 'Sunset Labs',      type: 'research',    k: 1, lr: 46, labelHeight: 23, footprint: 10, desc: 'Glass tower and glowing mast overlooking the south-east.' },
       { id: 'heights-power',   name: 'Ridge Substation', type: 'power',       k: 3, lr: 46, labelHeight: 13, footprint: 8,  desc: 'Containment ring feeding the newer districts.' },
       { id: 'heights-factory', name: 'Assembly Works',   type: 'factory',     k: 5, lr: 46, labelHeight: 14, footprint: 13, desc: 'Smokestack assembly floor for chassis and shells.' },
       { id: 'heights-homes',   name: 'Heights Villas',   type: 'residential', k: 7, lr: 46, labelHeight: 9,  footprint: 13, desc: 'Houses on the slope with a view over the whole town.' },

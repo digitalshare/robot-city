@@ -122,6 +122,7 @@ function sampleSectorSpots(sector, index) {
 }
 
 function plant(group, spots) {
+  world.fixtures.set(group.name, spots.map(({x,z,s}) => ({ x, z, radius: .32*s })));
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 1.6, 6);
   trunkGeo.translate(0, 0.8, 0);
   const canopyGeo = new THREE.IcosahedronGeometry(1.5, 1);
@@ -142,6 +143,9 @@ function plant(group, spots) {
       dummy.scale.set(s.s, s.s * (0.85 + ((i * 7) % 10) / 22), s.s);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
+      if (mesh.material !== trunkMat) {
+        mesh.setColorAt(i, new THREE.Color().setHSL(.22 + .1 * (i % 7) / 7, .15, .76 + .03 * (i % 6)));
+      }
     });
   };
 
@@ -152,6 +156,7 @@ function plant(group, spots) {
   const pinkMesh = new THREE.InstancedMesh(canopyGeo, pinkMat, pinks.length);
   fill(pinkMesh, pinks, 0);
 
+  trunks.castShadow = true;
   greenMesh.castShadow = true;
   pinkMesh.castShadow = true;
   group.add(trunks, greenMesh, pinkMesh);

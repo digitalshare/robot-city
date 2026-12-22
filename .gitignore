@@ -5,3 +5,5 @@ dist/
 .robot-city-snapshot
 agent-service/.env
 agent-service/.venv/
+
+__pycache__/
