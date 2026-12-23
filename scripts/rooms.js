@@ -1,3 +1,4 @@
+import { initCitizens, greet, tickCitizens } from './room-citizens.js';
 import { roles } from '../src/room-rescue.js';
 import { rescue, expireCall } from './room-rescue.js';
 import { sites, missionError } from '../src/room-sites.js';
@@ -10,6 +11,7 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player) {
   switch (action.type) {
+    case 'greet': return greet(city, name, player, action.target);
     case 'dispatch':
     case 'respond':
       return rescue(city, action, name, role, player);
@@ -62,6 +64,7 @@ function command(city, action, name, role, player) {
 
 function advance(city) {
   tickEconomy(1, city);
+  tickCitizens(city);
   if (city.project && city.elapsed >= city.project.due) {
     const { key } = city.project;
     city.upgrades.push(key);
@@ -150,6 +153,7 @@ export function attachRooms(server, filename, interval = 1000) {
     if (!update.run(next, room.code, room.saved).changes) {
       room.saved = read.get(room.code).state;
       room.city = JSON.parse(room.saved);
+      initCitizens(room.city);
       broadcast(room);
       return 'City updated elsewhere. Please retry.';
     }
@@ -172,6 +176,7 @@ export function attachRooms(server, filename, interval = 1000) {
       const row = read.get(code);
       if (!row) return 'Room not found.';
       room = { code, seed: parseInt(code.slice(0, 8), 16), avatars: new Map(), chat: [], players: new Map(), saved: row.state, city: JSON.parse(row.state) };
+      initCitizens(room.city);
       rooms.set(code, room);
     }
     if (room.players.size >= 12) return 'Room full.';

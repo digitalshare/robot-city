@@ -1,3 +1,4 @@
+import { citizens, location as citizenPoint } from './room-citizens.js';
 import { calls, radius } from './room-rescue.js';
 import { sites } from './room-sites.js';
 import { construction } from './room-buildings.js';
@@ -84,6 +85,28 @@ export function createWorld(seed, name) {
   beacon.visible = false;
   scene.add(beacon);
   const actors = new Map();
+  const locals = citizens.map(profile => {
+    const group = new THREE.Group();
+    buildFleetMesh(group, profile.model, profile.color, true);
+    group.scale.setScalar(1.45);
+    scene.add(group);
+    const badge = document.createElement('span');
+    badge.className = 'local';
+    badge.textContent = profile.name + ' · ' + profile.job;
+    document.getElementById('badges').append(badge);
+    return { group, badge };
+  });
+
+  function residents(bots) {
+    bots.forEach((bot, i) => {
+      const actor = locals[i];
+      const { x, z } = citizenPoint(bot.bearing);
+      if (!actor.target) actor.group.position.set(x, 0.12, z);
+      if (actor.target && (x !== actor.target.x || z !== actor.target.z))
+        actor.group.rotation.y = Math.atan2(x - actor.target.x, z - actor.target.z);
+      actor.target = { x, z };
+    });
+  }
   let overhead = false, previous = performance.now();
 
   function add(p) {
@@ -142,6 +165,12 @@ export function createWorld(seed, name) {
         for (const child of vehicle.children) if (child.name === 'wheel') child.rotation.x += distance / 0.26;
       }
     }
+    for (const { group, target } of locals) {
+      const dx = target.x - group.position.x, dz = target.z - group.position.z;
+      const fraction = Math.min(1, dt * 4.7 / (Math.hypot(dx, dz) || 1));
+      group.position.x += dx * fraction;
+      group.position.z += dz * fraction;
+    }
     const { x, z } = self.group.position;
     const yaw = self.group.rotation.y;
     const back = self.target.drive ? 9 : 6;
@@ -149,11 +178,11 @@ export function createWorld(seed, name) {
     else camera.position.set(x - Math.sin(yaw) * back, back * 0.65, z - Math.cos(yaw) * back);
     camera.lookAt(x, 1, z);
     camera.updateMatrixWorld();
-    for (const { group, badge } of actors.values()) {
+    for (const { group, badge } of [...actors.values(), ...locals]) {
       point.copy(group.position);
       point.y += 1.85;
       point.project(camera);
-      badge.hidden = Math.abs(point.z) > 1 || group.position.distanceTo(self.group.position) > 65;
+      badge.hidden = Math.abs(point.z) > 1 || group.position.distanceTo(self.group.position) > (badge.className === 'local' ? 32 : 65);
       badge.style.left = (point.x + 1) * 50 + '%';
       badge.style.top = (1 - point.y) * 50 + '%';
     }
@@ -162,7 +191,7 @@ export function createWorld(seed, name) {
   }
   renderer.setAnimationLoop(render);
   return {
-    update,
+    update, residents,
     build: construction(scene),
     alert(event) {
       beacon.visible = !!event;

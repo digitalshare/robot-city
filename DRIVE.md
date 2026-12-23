@@ -191,6 +191,20 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Meet the locals
+
+Three autonomous robots share the multiplayer streets. Enter the 3D city and find **Meet the locals** below the street view to see their activities, distances and lifetime production. They travel along the outside of the ring road. They do not occupy player slots or block vehicles.
+
+| Citizen | Job | Output | Favorite stop |
+| --- | --- | --- | --- |
+| Pip | Warehouse stock clerk | Supplies | Park |
+| Luma | Hospital medic | Medical kits | Stadium |
+| Bolt | Factory machinist | Machine parts | Buddy Cafe |
+
+A day lasts four minutes while the room is occupied. The robots head to the south pier for the first 40 seconds, commute to work, take a break at 150 seconds and head home at 200 seconds. At work they can produce a unit every 30 seconds on the city clock. Each unit consumes 0.5 kWh and leaves at least 10 kWh in reserve. Full storage sends workers on break. Paused production or low reserves send them home. Bolt shelters during factory fires and Luma shelters during stadium emergencies.
+
+Within 14 m, choose **Say hello**. The robot replies to you by name and queues one extra unit for the next production opportunity with enough space and power for both units. Each robot accepts one greeting per day across the room. Pending bonuses carry over and cannot stack. Everyone sees the response. The room saves the greeter’s display name, work progress and positions when players leave.
+
 ### Build together
 
 Choose **Dispatcher** or **Engineer** in **Your role** above the streets. Roles appear in the online list. Switch freely to coordinate with other players. Rejoining resets your role to **Resident**. Everyone retains access to the market and public works.

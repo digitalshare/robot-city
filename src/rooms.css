@@ -72,3 +72,8 @@ li { color:#edf8ff }
 #remaining { width:100%; accent-color:#ff9966; margin-bottom:12px; }
 #tasks { white-space:pre-line; overflow-wrap:anywhere; line-height:1.9; }
 #call-result:not(:empty) { margin-top:12px; color:#73eed1; overflow-wrap:anywhere; }
+#neighborhood { margin-top:14px; background:linear-gradient(125deg,#103846,#10263d); }
+#locals .order > div { border-left:3px solid var(--tint); padding-left:12px; overflow-wrap:anywhere; }
+#locals span:last-child { color:#88ebce; }
+#badges span.local { background:#113a3c; border-color:#6cead3; font-weight:500; font-size:11px; }
+#greeting { color:#ffce83; }

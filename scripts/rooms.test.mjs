@@ -330,3 +330,46 @@ test('rescue handoff survives an empty room and restart, with one reward and no 
   assert.match((await b.next()).error, /changed/);
   await second.close();
 });
+
+test('shared citizens accept one greeting and resume the commute after a server restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const { code } = a.initial;
+  const hello = { type: 'greet', target: 'Pip', revision: 0, name: 'Eve', x: 0, z: 64 };
+  a.send(hello);
+  assert.match((await a.next()).error, /Enter/);
+  a.send({ type: 'enter' });
+  await a.next();
+  const b = await first.connect('Bo', code);
+  b.send({ type: 'enter' });
+  await b.next();
+  await a.next(m => m.avatars?.length === 2);
+  a.send(hello);
+  b.send(hello);
+  const saved = (await a.next()).city;
+  assert.deepEqual((await b.next()).city, saved);
+  const winner = saved.citizens[0].friend;
+  assert.ok(['Ada', 'Bo'].includes(winner));
+  assert.match((await (winner === 'Ada' ? b : a).next()).error, /changed/);
+  const other = await first.connect('Pip');
+  assert.equal(other.initial.city.citizens[0].bonus, false);
+  await first.close();
+
+  const second = await start(t, file, 12);
+  const c = await second.connect('Ada', code);
+  assert.deepEqual(c.initial.city, saved);
+  const commute = (await c.next(m => m.city?.elapsed === 50)).city;
+  assert.equal(commute.citizens[0].activity, 'Heading to Warehouse');
+  await second.close();
+  const third = await start(t, file, 12);
+  const d = await third.connect('Bo', code);
+  assert.ok(d.initial.city.elapsed >= 50);
+  assert.equal(d.initial.city.citizens[0].friend, winner);
+  const shift = (await d.next(m => m.city?.elapsed === 90)).city;
+  assert.equal(shift.citizens[0].produced, 2);
+  assert.equal(shift.citizens[0].bonus, false);
+  await third.close();
+});

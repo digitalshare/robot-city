@@ -1,6 +1,7 @@
+import { citizens, dayLength, dayOf, greetingError, location as citizenPoint } from './room-citizens.js';
 import { calls, duration, radius, roles, responseError } from './room-rescue.js';
 import { sites, missionError } from './room-sites.js';
-import { openSession, closeSession, receive, syncSites } from './room-controls.js';
+import { openSession, closeSession, receive, syncWorld } from './room-controls.js';
 import { goods } from './town/goods.js';
 import { plans } from './town/plans.js';
 
@@ -21,6 +22,7 @@ function send(action) {
   if (socket?.readyState !== WebSocket.OPEN) return;
   text('feedback', '');
   text('crew-feedback', '');
+  text('greeting', '');
   socket.send(JSON.stringify({ ...action, revision: city?.revision }));
 }
 
@@ -55,6 +57,34 @@ for (const key of ['grid', 'factory']) {
 }
 
 let me, playerName;
+const neighbors = citizens.map(profile => {
+  const { node, detail } = row('locals', profile.name + ' · ' + profile.job);
+  node.style.setProperty('--tint', profile.color);
+  const reply = document.createElement('span');
+  detail.after(reply);
+  const button = document.createElement('button');
+  button.id = 'greet-' + profile.model;
+  button.onclick = () => send({ type: 'greet', target: profile.name });
+  node.append(button);
+  return { button, detail, reply };
+});
+
+function renderCitizens() {
+  const t = city.elapsed % dayLength;
+  const phase = t < 40 ? 'Morning' : t < 150 ? 'Work shift' : t < 200 ? 'Leisure' : 'Night';
+  text('day', 'Day ' + dayOf(city) + ' · ' + phase);
+  city.citizens.forEach((bot, i) => {
+    const { button, detail, reply } = neighbors[i];
+    const { x, z } = citizenPoint(bot.bearing);
+    const metres = me ? Math.ceil(Math.hypot(x - me.x, z - me.z)) + ' m · ' : '';
+    detail.textContent = metres + bot.activity + ' · ' + bot.produced + ' units made';
+    const error = greetingError(city, bot, me);
+    button.disabled = !!error;
+    button.textContent = error || 'Say hello';
+    reply.textContent = bot.bonus ? '“Thanks, ' + bot.friend + '! ' + citizens[i].greeting + '”' :
+      bot.greeted === dayOf(city) ? 'Extra work completed for ' + bot.friend : '';
+  });
+}
 const missions = sites.map(site => {
   const { node, detail } = row('missions', site.name);
   const status = document.createElement('span');
@@ -115,6 +145,7 @@ function renderRescue() {
 
 function renderMissions(player) {
   me = player;
+  renderCitizens();
   renderRescue();
   for (const { site, detail, status, button } of missions) {
     const job = city.sites?.[site.id];
@@ -189,6 +220,7 @@ form.onsubmit = event => {
   el('enter').disabled = true;
   text('feedback', '');
   text('crew-feedback', '');
+  text('greeting', '');
   text('connection', 'Connecting…');
   const url = new URL('/__rooms', location.href);
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -199,6 +231,7 @@ form.onsubmit = event => {
     if (msg.error) {
       text('feedback', msg.error);
       if (city) text('crew-feedback', msg.error);
+      if (city) text('greeting', msg.error);
       if (!city) socket.close(1000);
       return;
     }
@@ -211,7 +244,7 @@ form.onsubmit = event => {
       }, renderMissions);
     }
     city = msg.city;
-    syncSites(city.sites, city.incident);
+    syncWorld(city.sites, city.incident, city.citizens);
     el('role').value = msg.roles[name];
     renderMissions(me);
     el('lobby').hidden = true;

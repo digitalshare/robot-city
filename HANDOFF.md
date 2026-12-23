@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 20
+# Robot City handoff after Milestone 21
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–20 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–21 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -100,3 +100,11 @@ All 107 Node tests and the production build passed. Vite flagged large bundles. 
 src/room-rescue.js defines the shared roles, three calls, costs, building positions and response checks. scripts/room-rescue.js handles dispatch, two distinct responders, automatic recovery, rewards and cooldown. scripts/rooms.js runs these commands through its SQLite revision check. The room stores incident, lastCall and nextCall on the economy snapshot. Room incidents use a simulation deadline and first responder name. Keep them separate from the single-player rescue van save format. Existing rooms need no migration.
 
 Run node --test scripts/room-rescue.test.mjs scripts/rooms.test.mjs for service interruptions, role and proximity checks, timeout recovery, duplicate orders and a restart between responders. All 112 Node tests passed. The production build passed with the large chunk warning. Two Chromium clients navigated to the stadium, completed both steps and verified the reward and names after reload. Fire and grid calls were tested in Node. The full screenshot suite was not run.
+
+## Milestone 21 — Autonomous city life
+
+src/room-citizens.js defines the three workers, shared positions and greeting rules. scripts/room-citizens.js runs local rule-based decisions once per simulation second. The room server initializes older cities on load and saves citizens with the existing SQLite snapshot. Citizen output lands on the 30-second economy boundary. Greetings use server positions, room names and the current city revision.
+
+src/room-world.js interpolates the workers separately from player avatars. They use nonblocking stops on the ring sidewalk near their destinations. They stay outdoors. No external AI service is required.
+
+All 116 Node tests and the production build passed. Vite flagged large bundles. Run node --test scripts/room-citizens.test.mjs scripts/rooms.test.mjs for shifts, resource limits, concurrent greetings and restart recovery. Two Chromium clients saw the shared greeting and commute, and a reload preserved the bonus. The full screenshot suite was not run.

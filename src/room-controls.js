@@ -1,6 +1,6 @@
 const el = id => document.getElementById(id);
 const keys = new Set();
-let name, seed, view, onMove, jobs, incident, transmit, driving, pulse, generation = 0;
+let name, seed, view, onMove, jobs, incident, locals, transmit, driving, pulse, generation = 0;
 
 function controls() {
   if (!view) return;
@@ -88,6 +88,7 @@ el('streets').onclick = async () => {
     view = createWorld(seed, name);
     view.build(jobs);
     view.alert(incident);
+    view.residents(locals);
     driving = false;
     showMode();
     el('camera').textContent = 'Overhead';
@@ -120,7 +121,9 @@ function message(line) {
   log.scrollTop = log.scrollHeight;
 }
 
-export function syncSites(state, event) {
+export function syncWorld(state, event, residents) {
+  locals = residents;
+  view?.residents(locals);
   incident = event;
   view?.alert(event);
   jobs = state;
