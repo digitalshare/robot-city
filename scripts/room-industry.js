@@ -24,7 +24,8 @@ export function industryOrder(city, action) {
 }
 
 export function runIndustry(city) {
-  if (!city.industry || city.elapsed % 10) return;
+  if (!city.industry || city.elapsed % 10) return 0;
+  let emissions = 0;
   // Finish goods before refining or mining. New materials are available next cycle.
   const [mine, foundry, works, medical] = plants;
   const factories = city.elapsed % 20 ? [works, medical] : [medical, works];
@@ -39,7 +40,9 @@ export function runIndustry(city) {
         city.power -= plant.energy;
         city.production += plant.energy;
         line.batches++;
+        emissions += plant.emissions;
       }
     }
   }
+  return emissions;
 }

@@ -1,4 +1,5 @@
-import { industryOrder, runIndustry } from './room-industry.js';
+import { environmentOrder, runEnvironment } from './room-environment.js';
+import { industryOrder } from './room-industry.js';
 import { configure, measure, marketReview } from './room-logistics.js';
 import { setupExchange } from './room-exchange.js';
 import { govern, tickGovernment } from './room-government.js';
@@ -16,6 +17,7 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player, players) {
   switch (action.type) {
+    case 'environment': return environmentOrder(city, action);
     case 'industry': return industryOrder(city, action);
     case 'logistics': return configure(city, action);
     case 'election':
@@ -171,9 +173,9 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
     }
     measure(city, room.city, !action);
     if (!action) {
-      if (city.industry && city.elapsed % 10 === 0) {
+      if ((city.industry || city.environment) && city.elapsed % 10 === 0) {
         const before = { stock: { ...city.stock } };
-        runIndustry(city);
+        runEnvironment(city);
         measure(city, before, true);
       }
       marketReview(city);

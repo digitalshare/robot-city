@@ -795,3 +795,34 @@ test('industrial orders spend once, survive restart and feed both sides of the s
   assert.equal((await second.connect('Cal')).initial.city.industry, undefined);
   await second.close();
 });
+
+test('shared clean energy purchases commit once and battery charge survives restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  const order = { type: 'environment', key: 'solar', revision: 0 };
+  a.send(order);
+  b.send(order);
+  const paid = (await a.next()).city;
+  assert.equal(paid.credits, 520);
+  assert.deepEqual((await b.next()).city, paid);
+  const loser = paid.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  a.send({ ...order, key: 'battery', revision: 1 });
+  await a.next();
+  await first.close();
+  const second = await start(t, file, 25);
+  const c = await second.connect('Ada', a.initial.code);
+  const charged = await c.next(m => m.city?.environment?.charge > 0);
+  await second.close();
+  const third = await start(t, file);
+  const d = await third.connect('Bo', a.initial.code);
+  assert.ok(d.initial.city.environment.charge >= charged.city.environment.charge);
+  assert.equal(d.initial.city.environment.solar, true);
+  assert.equal((await third.connect('Cal')).initial.city.environment, undefined);
+  await third.close();
+});

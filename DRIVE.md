@@ -191,6 +191,22 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Energy and environmental management
+
+In multiplayer rooms, open **Power and air quality** above Manufacturing. Every order must leave 100 credits. Installations are permanent and shared. Energy and pollution settle every 10 seconds while the room is occupied.
+
+| Project | Cost | Effect |
+| --- | --- | --- |
+| Solar array | 80 cr + 3 parts | Adds 4 kWh in daylight and none at night |
+| Wind turbine | 95 cr + 4 parts | Adds 1 kWh in daylight and 3 at night |
+| Battery bank | 60 cr + 3 parts | Stores up to 30 kWh from the grid above 90 kWh. Releases up to 5 per cycle toward 50 kWh when power falls below 50. |
+| Air scrubber | 70 cr + 2 parts | Automatically removes up to 7 pollution for 1.5 kWh when needed, leaving at least 10 kWh |
+| Cleanup crew | 20 cr per visit | Immediately clears up to 30 pollution |
+
+Night is the final 40 seconds of each 240-second city day. Renewable power and storage operate during power station outages. The forecast shows gross renewable output for the next cycle. The battery can store existing grid power too. Any surplus beyond both capacities is lost.
+
+Each completed mine or foundry batch adds 3 pollution. Each machine shop or medical batch adds 1. Air clears by 1 per cycle before the scrubber runs. A warning appears at 50. At 75 or higher, district manufacturing waits until pollution falls below 75. Other city production continues. A scrubber can offset all four facilities running one batch each. After upgrades, watch the meter and pause individual lines or hire a crew to keep air healthy.
+
 ### Industrial development and manufacturing
 
 In multiplayer rooms, open **Manufacturing**. Choose **Build** to open a facility immediately. Start with the mineral mine, then add the foundry and one or both factories. The existing city production lines keep running. **View in 3D** shows the site beside the south pier. Choose **Return to player** to resume moving.

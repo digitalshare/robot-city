@@ -126,3 +126,12 @@ li { color:#edf8ff }
 #plants .row:first-child button { padding:5px 9px; font-size:12px; }
 #plants .row:last-child button:first-child:enabled { background:#155052; color:#92fadd; }
 #industry-feedback { color:#ffce83; }
+#environment { margin-top:14px; background:linear-gradient(135deg,#113e43,#10263d); --air:#76edce; }
+#environment.warning { --air:#ffb466; }
+#environment .stats > div { min-width:0; border-radius:10px; padding:10px; background:#091f33; }
+#environment progress { width:100%; height:10px; accent-color:#75bfff; }
+#environment #air-meter { accent-color:var(--air); }
+#air-state,#air-level { color:var(--air); }
+#energy-flow { color:#92efdc; }
+#green-feedback { color:#ffce83; }
+@media(max-width:560px) { #environment .stats { grid-template-columns:1fr; } }

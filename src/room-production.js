@@ -47,7 +47,7 @@ export function setupProduction(send) {
       const price = level ? upgrade : plant;
       const error = fundingError(city, plant);
       const state = blocked(city, plant);
-      details.textContent = plant.energy + ' kWh per batch · ' +
+      details.textContent = plant.energy + ' kWh + ' + plant.emissions + ' pollution per batch · ' +
         (line ? 'Level ' + level + ' · ' + line.batches + (line.batches === 1 ? ' batch made' : ' batches made') : 'One batch per cycle');
       status.textContent = (state ?? 'Ready') + (error && level < 2 ? ' · ' + error : '');
       fund.disabled = !!error;

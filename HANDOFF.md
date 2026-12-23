@@ -156,3 +156,9 @@ src/room-industry.js defines lots, prices, recipes, storage and readiness checks
 src/room-production.js renders the manufacturing dashboard. src/room-industrial-view.js builds four inspection sites with visible level-two additions. Server movement reserves the lots. The inspection camera shares the freight camera controls.
 
 All 144 Node tests and the production build passed with the existing bundle size warning. Two Chromium clients verified construction, upgrades, production and persisted pauses. All four inspection views were checked. Run node --test scripts/room-industry.test.mjs scripts/rooms.test.mjs for production and restart checks. The full screenshot suite was not run.
+
+## Milestone 28 — Energy and environmental management
+
+Multiplayer rooms store optional city.environment data in the existing SQLite snapshot. src/room-environment.js shares prices, order checks and forecasts between the dashboard and server. scripts/room-environment.js settles renewables and battery transfers before runIndustry, then applies emissions from completed batches, natural recovery and powered filtration. Old industrial rooms start monitoring on their next cycle. Other rooms initialize on first installation. The dashboard uses the citizen clock and keeps base generation separate. Projects have no 3D models.
+
+All 150 Node tests and the production build passed with the existing chunk size warning. Run node --test scripts/room-environment.test.mjs scripts/rooms.test.mjs for outage, storage, pollution, funding and restart coverage. Two Chromium clients verified installations, cleanup, charging and rejoining at desktop and phone widths. The full screenshot suite was not run.

@@ -1,3 +1,4 @@
+import { projects as greenProjects, forecast, projectError, airLimit, batteryCapacity } from './room-environment.js';
 import { setupProduction } from './room-production.js';
 import { setupPurchasing } from './room-purchasing.js';
 import { setupPartners } from './room-partners.js';
@@ -7,7 +8,7 @@ import { apartments, arrivalPeriod, housingPlan, housingError, minimumApproval, 
 import { calls, duration, radius, roles, responseError } from './room-rescue.js';
 import { sites, missionError } from './room-sites.js';
 import { openSession, closeSession, receive, syncWorld, syncFreight } from './room-controls.js';
-import { goods, stockLimit } from './town/goods.js';
+import { goods, stockLimit, powerCapacity } from './town/goods.js';
 import { plans } from './town/plans.js';
 
 const el = id => document.getElementById(id);
@@ -34,6 +35,7 @@ function send(action) {
   text('exchange-status', '');
   text('buyer-feedback', '');
   text('industry-feedback', '');
+  text('green-feedback', '');
   text('crew-feedback', '');
   text('greeting', '');
   socket.send(JSON.stringify({ ...action, revision: city?.revision }));
@@ -48,6 +50,49 @@ function row(parent, title) {
   node.append(info);
   el(parent).append(node);
   return { node, detail };
+}
+
+const greenOrders = greenProjects.map(project => {
+  const { node, detail } = row('green-projects', project.name);
+  const button = document.createElement('button');
+  button.id = 'order-' + project.id;
+  button.onclick = () => send({ type: 'environment', key: project.id });
+  node.append(button);
+  return { project, detail, button };
+});
+
+function meter(key, value, capacity) {
+  const bar = el(key + '-meter');
+  bar.max = capacity;
+  bar.value = value;
+  text(key + '-level', Number(value.toFixed(1)) + ' / ' + capacity);
+}
+
+function renderEnvironment(city) {
+  const env = city.environment;
+  const air = env?.pollution ?? 0;
+  const last = env?.last;
+  const seconds = 10 - city.elapsed % 10;
+  const next = forecast(city, city.elapsed + seconds);
+  text('sky-phase', (next.day ? 'Daylight' : 'Night') + ' · +' + (next.solar + next.wind) + ' kWh in ' + seconds + 's');
+  meter('grid', city.power, powerCapacity);
+  meter('battery', env?.charge ?? 0, batteryCapacity);
+  meter('air', air, 100);
+  const state = air >= airLimit ? 'Unhealthy · manufacturing suspended' : air >= 50 ? 'Air quality warning' : 'Good air quality';
+  el('environment').classList.toggle('warning', air >= 50);
+  text('air-state', state);
+  text('air-rule', 'Manufacturing pauses at ' + airLimit + ' pollution. Air clears by 1 every 10 seconds.');
+  text('energy-flow', last ?
+    'Last cycle · ' + (last.solar + last.wind) + ' kWh renewable · ' + last.stored + ' stored · ' +
+    last.released + ' released · ' + last.spilled + ' unused · ' + last.emissions + ' pollution added · ' +
+    (last.natural + last.filtered) + ' removed' : 'Build a renewable generator or industrial facility to start tracking cycles.');
+  for (const { project, detail, button } of greenOrders) {
+    const error = projectError(city, project);
+    const price = project.credits + ' cr' + (project.parts ? ' + ' + project.parts + ' parts' : '');
+    detail.textContent = project.detail + (error && error !== 'Installed' ? ' · ' + error : '');
+    button.disabled = !!error;
+    button.textContent = error === 'Installed' ? error : (project.id === 'cleanup' ? 'Clean up' : 'Install') + ' · ' + price;
+  }
 }
 
 for (const [key, item] of Object.entries(goods)) {
@@ -284,6 +329,7 @@ form.onsubmit = event => {
   text('exchange-status', '');
   text('buyer-feedback', '');
   text('industry-feedback', '');
+  text('green-feedback', '');
   text('crew-feedback', '');
   text('greeting', '');
   text('connection', 'Connecting…');
@@ -299,6 +345,7 @@ form.onsubmit = event => {
       if (city) text('exchange-status', msg.error);
       if (city) text('buyer-feedback', msg.error);
       if (city) text('industry-feedback', msg.error);
+      if (city) text('green-feedback', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
       if (!city) socket.close(1000);
@@ -315,6 +362,7 @@ form.onsubmit = event => {
     city = msg.city;
     syncWorld(city.sites, city.incident, city.citizens, city.housing, city.industry);
     renderProduction(city);
+    renderEnvironment(city);
     syncFreight(city.links, msg.serverTime);
     renderPartners(city, msg.tradeId, msg.serverTime);
     renderPurchasing(city, msg.tradeId);

@@ -52,6 +52,21 @@
           <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
         </section>
       </div>
+      <section id="environment">
+        <div class="row"><small>ENERGY &amp; ENVIRONMENT</small><strong id="sky-phase"></strong></div>
+        <h2>Power and air quality</h2>
+        <div class="stats">
+          <div><small>GRID · kWh</small><strong id="grid-level"></strong><progress aria-label="Grid" id="grid-meter"></progress></div>
+          <div><small>BATTERY · kWh</small><strong id="battery-level"></strong><progress aria-label="Battery" id="battery-meter"></progress></div>
+          <div><small>POLLUTION</small><strong id="air-level"></strong><progress aria-label="Pollution" id="air-meter"></progress></div>
+        </div>
+        <strong id="air-state"></strong>
+        <p id="air-rule"></p>
+        <p id="energy-flow"></p>
+        <div id="green-projects"></div>
+        <p>Each order must leave 100 cr. Renewable power and batteries work through grid outages.</p>
+        <div id="green-feedback" role="status"></div>
+      </section>
       <section id="industry">
         <div class="row"><small>INDUSTRIAL DISTRICT</small><strong id="next-batch"></strong></div>
         <h2>Manufacturing</h2>
@@ -154,7 +169,7 @@
       <div class="stats">
         <section><small>TREASURY</small><strong id="credits"></strong></section>
         <section><small>GRID RESERVE</small><strong id="power"></strong></section>
-        <section><small>GENERATION</small><strong id="rate"></strong></section>
+        <section><small>BASE GENERATION</small><strong id="rate"></strong></section>
       </div>
       <div class="layout">
         <div>
