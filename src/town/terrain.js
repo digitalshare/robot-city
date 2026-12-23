@@ -41,7 +41,7 @@ function landGeometry(radiusAt, offsetX, offsetZ, lift) {
 
 export function buildTerrain(scene) {
   const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(900, 900),
+    new THREE.PlaneGeometry(2400, 2400),
     new THREE.MeshStandardMaterial({ color: 0x2f9cbf, roughness: 0.45, metalness: 0.05 })
   );
   water.rotation.x = -Math.PI / 2;

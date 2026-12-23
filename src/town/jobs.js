@@ -7,6 +7,8 @@ import { graphNeighbors, graphNode, ROAD_GRAPH } from './data.js';
 import { world } from './world.js';
 
 export const stations = { g0: 'South', g4: 'East', g8: 'North', g12: 'West' };
+// The bus loop uses the four original stations. Remote pads serve robots only.
+export const chargers = { ...stations };
 const duties = {
   citizen: 'Supply run',
   courier: 'Parcel delivery',
@@ -73,7 +75,7 @@ export function jobFor(rec) {
     rec.job = { battery: 40 + ((seed * 17) % 61), completed: 0, history: [], station: null, charging: false };
   }
   const job = rec.job;
-  if ((job.station && !Object.hasOwn(stations, job.station)) || (!job.station && job.charging)) {
+  if ((job.station && !Object.hasOwn(chargers, job.station)) || (!job.station && job.charging)) {
     job.station = null;
     job.charging = false;
   }
@@ -104,8 +106,8 @@ export function requestCharge(rec, position) {
   if (job.station) return;
   const distance = (id) => Math.hypot(graphNode(id).x - position.x, graphNode(id).z - position.z);
   job.waiting = false;
-  job.station = Object.keys(stations).sort((a, b) => distance(a) - distance(b))[0];
-  log(job, 'Routing to ' + stations[job.station] + ' charger');
+  job.station = Object.keys(chargers).sort((a, b) => distance(a) - distance(b))[0];
+  log(job, 'Routing to ' + chargers[job.station] + ' charger');
 }
 
 export function target(job) {
@@ -145,7 +147,7 @@ export function updateBattery(rec, position, dt, distance) {
   if (job.charging) {
     job.battery = Math.min(100, job.battery + drawCharge(Math.min(100 - job.battery, dt * 10)));
     if (job.battery >= 100) {
-      log(job, 'Recharged at ' + stations[job.station]);
+      log(job, 'Recharged at ' + chargers[job.station]);
       job.station = null;
       job.charging = false;
     }
@@ -175,7 +177,7 @@ export function jobReport(rec) {
   const status = job.waiting
     ? 'Waiting for ' + item
     : job.station
-      ? (job.charging ? 'Charging at ' : 'Heading to ') + stations[job.station] + ' station'
+      ? (job.charging ? 'Charging at ' : 'Heading to ') + chargers[job.station] + ' station'
       : action;
   return {
     item,

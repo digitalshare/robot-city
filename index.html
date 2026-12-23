@@ -355,6 +355,31 @@
           <button id="cv-response" aria-pressed="false">Emergencies</button>
           <button id="cv-health" aria-pressed="false">City health</button>
           <button id="cv-science" aria-pressed="false">Research</button>
+          <button id="cv-atlas" aria-pressed="false">World map</button>
+        </div>
+        <div id="cv-exploration" class="cv-columns hidden">
+          <section>
+            <h3>Southern archipelago</h3>
+            <canvas id="cv-chart" width="620" height="680" aria-label="World map with south pier, survey drone and settlement routes"></canvas>
+            <div id="cv-islands" role="group" aria-label="Choose island"></div>
+            <form id="cv-seed-form">
+              <label>World seed <input id="cv-seed" type="number" min="0" max="4294967295" required></label>
+              <button id="cv-apply-seed">Generate</button>
+            </form>
+          </section>
+          <section>
+            <h3 id="cv-island-name"></h3>
+            <p id="cv-survey-result"></p>
+            <p id="cv-island-stock"></p>
+            <button id="cv-survey"></button>
+            <progress id="cv-flight" max="1" aria-label="Survey progress"></progress>
+            <p id="cv-flight-info"></p>
+            <button id="cv-visit-island">View island in 3D</button>
+            <button id="cv-found">Found settlement</button>
+            <p id="cv-cost"></p>
+            <p id="cv-atlas-status" role="status"></p>
+            <small>Surveying locks the world seed. Each settlement connects to the south pier and contributes resources every 30 outdoor seconds.</small>
+          </section>
         </div>
         <div id="cv-research" class="cv-columns hidden">
           <section>

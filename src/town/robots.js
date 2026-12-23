@@ -1,3 +1,4 @@
+import { frontier, restoreFrontier } from './frontier.js';
 import { restoreSkills } from './research.js';
 import { management, restoreManagement } from './management.js';
 import { development, restoreDevelopment } from './development.js';
@@ -199,7 +200,7 @@ function saveRoster() {
       agentKey: r.agentKey || `robot:${r.id}`,
     }));
     // One atomic write includes in-transit cargo and the corresponding stock deduction.
-    localStorage.setItem(ROSTER_KEY, JSON.stringify({ robots, economy, council, management, seq, development: { ...development, sectors: world.expansionIndex } }));
+    localStorage.setItem(ROSTER_KEY, JSON.stringify({ robots, economy, council, management, frontier, seq, development: { ...development, sectors: world.expansionIndex } }));
   } catch {
     // Persistence is an enhancement; the in-memory roster remains authoritative for this session.
   }
@@ -209,7 +210,7 @@ export function persistRoster() {
   saveRoster();
 }
 
-export function restoreRoster(mountBusiness, mountHousing, mountSector) {
+export function restoreRoster(mountBusiness, mountHousing, mountSector, mountIsland) {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(ROSTER_KEY) || 'null'); } catch { saved = null; }
   if (Array.isArray(saved?.robots)) {
@@ -219,6 +220,7 @@ export function restoreRoster(mountBusiness, mountHousing, mountSector) {
     if (mountBusiness) economy.firms.forEach(mountBusiness);
     restoreCouncil(saved.council, mountHousing);
     restoreDevelopment(saved.development, mountSector);
+    restoreFrontier(saved.frontier, mountIsland);
     saved = saved.robots;
   }
   if (!Array.isArray(saved)) return false;

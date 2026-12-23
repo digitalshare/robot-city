@@ -203,3 +203,15 @@ Energy and industry discoveries stack with construction upgrades. Outages still 
 Open **Robots → select a robot → Social life → Skills** to check individual progress. Completed deliveries, inspections and research visits earn one XP in Logistics, Safety and Science respectively. Pickups, charging stops and personal outings earn no XP. A completed assignment contributes one research point, or three for science. Specialist at 5 XP adds one point and Expert at 15 XP adds two points total, starting with the qualifying assignment. Each skill advances independently.
 
 Civilization history records discoveries, promotions, voted project openings, facility damage and recovery. It keeps all discoveries and the most recent other events within 50 entries. The city save retains research, automation and each robot’s XP. Older saves start without discoveries or XP. Multiplayer rooms retain their own upgrade rules.
+
+## Procedural world expansion
+
+Open **City Hall → World map** in single-player. The southern archipelago has three islands beyond the south pier. Before launching a survey, enter a whole-number seed from 0 to 4,294,967,295 and select **Generate**. The default is 1701. The same seed reproduces the names, coasts, plots, industry locations and tree layouts. Existing districts and the Expand shortcut work independently.
+
+1. Choose a numbered island on the chart or select its name. **Survey** launches a dedicated drone for 25 credits and locks the seed. The amber dot marks its progress. Only one drone can fly at a time. A mission takes 24 outdoor seconds, or 18 if Air freight was discovered before launch.
+2. **View island in 3D** focuses the camera during a survey or after discovery. The completed survey reveals the island’s specialty. Return to the World map to fund development.
+3. **Found settlement** spends 240 credits, 8 supplies and 5 machine parts. You need 100 credits left over. This connects a drivable bridge from the south pier, a ring road, three buildings and their crews. Robots can deliver across the bridges and charge at the pier or island entrances. The four core bus stops stay in place.
+
+Each seed includes one of each specialty. At each 30-second council meeting, Basalt works adds up to two machine parts, Sun station adds up to 5 kWh and the Field laboratory adds four research points. Outputs share city storage and any excess is lost. No repeat payment is required. Survey and settlement milestones appear in civilization history.
+
+The local city save retains the seed, selected island, survey flight, discoveries, settlements and robot roster. Older saves start with an unexplored archipelago. Survey time pauses indoors and while the app is closed.

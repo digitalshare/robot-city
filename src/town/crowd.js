@@ -8,7 +8,7 @@ import { RING_R, ROAD_GRAPH, graphNode, graphNeighbors, nearestGraphNode } from 
 import { buildFleetMesh } from './fleet.js';
 import { skirt, fixtureIndex } from './traffic.js';
 import { world } from './world.js';
-import { arrive, jobFor, stations, target, updateBattery } from './jobs.js';
+import { arrive, chargers, jobFor, stations, target, updateBattery } from './jobs.js';
 import { robotRadius, persistRoster } from './robots.js';
 
 // The street crowd: every robot on the roster that is not standing inside a room walks the road
@@ -281,23 +281,34 @@ function assignMeshes(cam, now) {
   return visible;
 }
 
-// Added straight to the scene and never to world.groups: a robot must not be pickable as a
-// building, or clicking one on the street would walk the camera into its home.
-export function initCrowd(scene) {
+export function addChargingPads(scene, pads) {
   const pad = new THREE.RingGeometry(1.65,1.85,48).rotateX(-Math.PI/2);
   const neon = new THREE.MeshBasicMaterial({color:0x2cf5bd});
   const bolt = new THREE.Shape();
   bolt.moveTo(.2,1);
   for (const [x,y] of [[-.58,-.1],[-.08,-.1],[-.25,-1],[.58,.13],[.09,.13]]) bolt.lineTo(x,y);
   const symbol = new THREE.ShapeGeometry(bolt).rotateX(-Math.PI/2);
-  for (const [id,label] of Object.entries(stations)) {
+  for (const [id,label] of Object.entries(pads)) {
     const node = graphNode(id);
+    chargers[id] = label;
     const station = new THREE.Mesh(pad,neon);
     station.name = label+' charging station';
     station.add(new THREE.Mesh(symbol,neon));
     station.position.set(node.x,.14,node.z);
     scene.add(station);
   }
+}
+
+export function addIslandChargers(scene, island) {
+  const pads = { ['s:' + island.id + ':in']: island.name };
+  if (!chargers.br2) pads.br2 = 'South pier';
+  addChargingPads(scene, pads);
+}
+
+// Added straight to the scene and never to world.groups: a robot must not be pickable as a
+// building, or clicking one on the street would walk the camera into its home.
+export function initCrowd(scene) {
+  addChargingPads(scene, stations);
   group = new THREE.Group();
   group.name = 'crowd';
   for (let i = 0; i < CROWD_MAX; i++) {

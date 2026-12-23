@@ -39,14 +39,14 @@ export const ISLAND_RADII = [
   98, 98, 97, 96, 96, 97, 96, 96, 97, 98, 99, 100,
 ];
 
-export function islandRadiusAt(angle) {
-  const n = ISLAND_RADII.length;
+export function islandRadiusAt(angle, radii = ISLAND_RADII) {
+  const n = radii.length;
   let a = angle % (Math.PI * 2);
   if (a < 0) a += Math.PI * 2;
   const f = (a / (Math.PI * 2)) * n;
   const i = Math.floor(f);
   const t = f - i;
-  return ISLAND_RADII[i % n] * (1 - t) + ISLAND_RADII[(i + 1) % n] * t;
+  return radii[i % n] * (1 - t) + radii[(i + 1) % n] * t;
 }
 
 export const ROUND_IN = 13;
@@ -184,16 +184,16 @@ export const EXPANSIONS = [
 // ring nodes a sector gets radial spokes to; the rest of the ring is drive-only
 export const SECTOR_SPOKE_NODES = [2, 4, 6];
 
-// coastline radius of a docked sector, reusing the core outline table with a per-sector
-// spin and scale so each one gets a different organic shape for free
+// Authored sectors reuse the core outline. Generated islands carry their own samples.
 export function sectorRadiusAt(angle, sector) {
-  return islandRadiusAt(angle + sector.spin) * sector.scale;
+  return islandRadiusAt(angle + sector.spin, sector.radii) * sector.scale;
 }
 
-// bearing (spokeDir convention, 0 = +Z) from a sector centre back towards the core;
+// Bearing (spokeDir convention, 0 = +Z) from a sector centre towards its anchor.
 // the connector road arrives here, so ring node 0 sits on it
 export function sectorEntryBearing(sector) {
-  return Math.atan2(-sector.offset[0], -sector.offset[1]);
+  const anchor = graphNode(sector.anchor);
+  return Math.atan2((anchor?.x ?? 0) - sector.offset[0], (anchor?.z ?? 0) - sector.offset[1]);
 }
 
 export function sectorNodeBearing(sector, k) {

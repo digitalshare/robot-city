@@ -1285,3 +1285,15 @@ html, body {
 #cv-recommend { color: #87efd4; }
 #cv-chronicle { padding: 0; list-style: none; max-height: 154px; overflow-y: auto; font-size: 12px; }
 #cv-chronicle li { border-top: 1px solid #28455f; padding: 6px 0; overflow-wrap: anywhere; }
+
+#cv-chart { display: block; width: min(100%, 38vh); height: auto; aspect-ratio: 31/34; margin: 0 auto 10px; background: #082d49; border-radius: 12px; cursor: pointer; }
+#cv-islands { display: flex; flex-wrap: wrap; gap: 5px; }
+#cv-islands button { flex: 1 1 84px; font-size: 12px; background: #193d58; }
+#cv-islands [aria-pressed=true] { color: #ffda85; box-shadow: inset 0 0 0 1px #ffda85; }
+#cv-exploration button:disabled { opacity: .55; cursor: default; }
+#cv-exploration [hidden] { display: none; }
+#cv-seed-form { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#cv-seed-form input { max-width: 115px; }
+#cv-seed-form button { width: auto; }
+#cv-flight { width: 100%; accent-color: #ffb539; }
+#cv-atlas-status { color: #78f2cd; }

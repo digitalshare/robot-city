@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 16
+# Robot City handoff after Milestone 17
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–16 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–17 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -68,3 +68,11 @@ Run node --test scripts/rooms.test.mjs for WebSocket concurrency, room isolation
 City Hall → Research provides four branches and 12 discoveries. src/town/research.js defines prerequisites, skill training, city history and council priorities. jobs.js awards XP at completed assignments. main.js invokes researchMeeting once after convene. economy.research and robot skills are saved with the roster. Keep the output and freight displays consistent with economy.js and region.js when tuning discovery effects.
 
 Run node --test scripts/research.test.mjs for progression, autonomous priorities, all four branches, old saves, shipment timing and history retention. This milestone applies to the single-player city. Organizations and cultural development remain future work.
+
+## Milestone 17 — Procedural world expansion
+
+City Hall → World map controls the single-player archipelago. src/town/frontier.js owns seed generation, surveys, settlement costs and council output. src/town/frontier-view.js creates terrain on demand, coastal rocks, the drone and bridge supports. src/ui/atlas.js renders the chart. mountIsland in main.js reuses district roads, buildings and vegetation without consuming a predefined expansion. Island charging pads are separate from the four bus stops.
+
+Treat the generator and stable island indices as part of the save format. Version or migrate them before changing how an existing seed maps to buildings. restoreRoster mounts settlements before validating home IDs. Only newly founded settlements receive fresh crews.
+
+Run node --test scripts/frontier.test.mjs for generation across 200 seeds, flight and roster restoration, costs, benefits, geometry, charging and connected routes. All 98 Node tests and the production build passed. Chromium checked reloads during a survey and after settlement with accelerated simulation time. The full screenshot suite was not run.

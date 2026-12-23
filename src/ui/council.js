@@ -1,3 +1,4 @@
+import { initAtlas } from './atlas.js';
 import { initResearch } from './research.js';
 import { initDevelopment } from './development.js';
 import { council, housing, services, budget, beds, period } from '../town/governance.js';
@@ -16,7 +17,8 @@ export function initCouncil(api, close) {
   const refreshDevelopment = initDevelopment(api, close);
   const refreshDashboard = initDashboard(el);
   const refreshResearch = initResearch(el);
-  const pages = { science: 'research', health: 'dashboard', policy: 'policies', planning: 'projects', response: 'emergency' };
+  const refreshAtlas = initAtlas(api, close, el);
+  const pages = { atlas: 'exploration', science: 'research', health: 'dashboard', policy: 'policies', planning: 'projects', response: 'emergency' };
   for (const tab of Object.keys(pages)) {
     el(tab).onclick = () => {
       for (const [key, panel] of Object.entries(pages)) {
@@ -88,6 +90,7 @@ export function initCouncil(api, close) {
     refreshEmergency();
     refreshDashboard();
     refreshResearch();
+    refreshAtlas();
     const { rate, income, cost, requested } = budget();
     const homes = housing();
     text('next', 'Next vote · ' + Math.ceil(period - (economy.elapsed % period)) + 's');
