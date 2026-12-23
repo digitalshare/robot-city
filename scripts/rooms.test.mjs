@@ -641,3 +641,116 @@ test('scheduled freight reserves capacity and survives downtime with exactly one
   assert.deepEqual((await fourth.connect('Bo', b.initial.code)).initial.city, delivered);
   await fourth.close();
 });
+
+const autoPlan = { type: 'logistics', enabled: true, targets: { parts: 60, supplies: 0, medicine: 0 }, limit: 110 };
+
+async function recurring(connect) {
+  const { a, b } = await partners(connect);
+  a.send(exchange(b, 2, 'offer', { ...terms, loads: 3, route: 'east' }));
+  await a.next();
+  await b.next();
+  b.send(exchange(a, 3, 'accept'));
+  const signed = (await b.next()).city;
+  assert.equal(signed.credits, 600);
+  assert.equal(signed.links[0].contract.remaining, 3);
+  assert.equal((await a.next()).city.stock.parts, 32);
+  return { a, b };
+}
+
+test('contract acceptance requires scheduled freight and only server reviews can book a repeat order', async t => {
+  const { a, b } = await partners((await start(t)).connect);
+  for (const patch of [{ loads: 3 }, { loads: 99, route: 'east' }]) {
+    a.send(exchange(b, 2, 'offer', { ...terms, ...patch }));
+    assert.match((await a.next()).error, /contracts/);
+  }
+  a.send(exchange(b, 2, 'offer', { ...terms, loads: 6, route: 'west' }));
+  await a.next();
+  await b.next();
+  b.send(exchange(a, 3, 'accept'));
+  await a.next();
+  await b.next();
+  b.send(exchange(a, 4, 'accept', { automatic: true }));
+  assert.match((await b.next()).error, /Cancel/);
+  a.send(exchange(b, 4, 'cancelContract'));
+  for (const c of [a,b]) assert.equal((await c.next()).city.links[0].contract, undefined);
+});
+
+test('recurring freight resumes after restart, shares the minute cap and stops at three loads', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const { a, b } = await recurring(first.connect);
+  b.send({ ...autoPlan, revision: 4 });
+  await b.next();
+  await first.close();
+
+  let now = 0;
+  const second = await start(t, file, 25, () => now);
+  const buyer = await second.connect('Bo', b.initial.code);
+  const booked = (await buyer.next(m => m.city?.links[0].shipment)).city;
+  assert.equal(booked.credits, 545);
+  assert.equal(booked.links[0].contract.remaining, 2);
+  await second.close();
+  now = 40000;
+  const third = await start(t, file, 25, () => now);
+  const resumed = await third.connect('Bo', b.initial.code);
+  assert.equal(resumed.initial.city.logistics.spent, 55);
+  assert.equal(resumed.initial.city.links[0].shipment, undefined);
+  const again = (await resumed.next(m => m.city?.links[0].shipment)).city;
+  assert.equal(again.logistics.spent, 110);
+  assert.equal(again.links[0].contract.remaining, 1);
+  now = 80000;
+  const capped = (await resumed.next(m => m.city?.elapsed === 55)).city;
+  assert.equal(capped.credits, 490);
+  assert.equal(capped.links[0].shipment, undefined);
+  const last = (await resumed.next(m => m.city?.links[0].shipment)).city;
+  assert.equal(last.credits, 435);
+  assert.equal(last.links[0].contract, undefined);
+  assert.equal(last.logistics.spent, 55);
+  now = 120000;
+  await resumed.next(m => m.city && !m.city.links[0].shipment);
+  const seller = await third.connect('Ada', a.initial.code);
+  assert.equal(seller.initial.city.credits, 765);
+  assert.equal(seller.initial.city.stock.parts, 17);
+  assert.equal(seller.initial.city.links[0].contract, undefined);
+  await third.close();
+});
+
+test('the buyer selects the cheapest eligible contract and protects a low-stock seller', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const { a, b } = await recurring(first.connect);
+  const c = await first.connect('Cal');
+  let rev = 4;
+  async function pair(client, msg) {
+    client.send(msg);
+    const change = await b.next();
+    assert.equal(change.city.revision, ++rev);
+    await c.next();
+  }
+  await pair(c, exchange(b, 0, 'invite'));
+  await pair(b, exchange(c, rev, 'sign'));
+  await pair(c, exchange(b, 2, 'offer', { ...terms, total: 35, loads: 6, route: 'east' }));
+  await pair(b, exchange(c, rev, 'accept'));
+  for (const [index, quantity] of [10, 10].entries()) {
+    c.send({ ...buy, revision: 4 + index, quantity, side: 'sell', price: 10 });
+    await c.next();
+  }
+  b.send({ ...autoPlan, revision: rev });
+  await b.next();
+  await first.close();
+  let now = 0;
+  const second = await start(t, file, 25, () => now);
+  const buyer = await second.connect('Bo', b.initial.code);
+  const cheaper = await buyer.next(m => m.city?.logistics.spent === 35);
+  assert.equal(cheaper.city.links[1].shipment.from, c.initial.tradeId);
+  now = 40000;
+  const fallback = await buyer.next(m => m.city?.logistics.spent === 90);
+  assert.equal(fallback.city.links[0].shipment.from, a.initial.tradeId);
+  assert.equal(fallback.city.links[1].contract.remaining, 5);
+  assert.equal((await second.connect('Cal', c.initial.code)).initial.city.stock.parts, 7);
+  await second.close();
+});

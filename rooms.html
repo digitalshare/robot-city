@@ -52,6 +52,21 @@
           <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
         </section>
       </div>
+      <section id="logistics">
+        <div class="row"><small>SUPPLY CHAINS</small><strong id="buyer-state"></strong></div>
+        <h2>Inventory forecast</h2>
+        <p>Estimated stock in 60 seconds includes inbound freight and assumes recent production and withdrawals continue.</p>
+        <form id="purchasing">
+          <div id="goods-plan"></div>
+          <div class="row">
+            <label>Limit per city minute (cr)<input id="budget-limit" type="number" min="1" max="500" required></label>
+            <label id="auto-label"><input id="auto-buy" type="checkbox">Automatic purchasing</label>
+            <button class="primary">Save purchasing plan</button>
+          </div>
+        </form>
+        <p>Reviews every 10 seconds. Set a target of 0 to skip an item. Contracts replace market orders for that item. All automatic purchases leave 100 cr in reserve.</p>
+        <div id="buyer-feedback" role="status"></div>
+      </section>
       <section id="exchange">
         <div class="row"><small>INTERCITY COOPERATION</small><div>Trade ID <strong id="trade-id"></strong> <button id="copy-id">Copy ID</button></div></div>
         <h2>Trading partners</h2>

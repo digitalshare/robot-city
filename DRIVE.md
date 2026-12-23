@@ -191,6 +191,23 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Automatic purchasing and inventory forecasts
+
+Open **Inventory forecast** in a multiplayer room. Automatic purchasing starts off. Set each stock target, choose a spending limit of 1–500 credits per city minute, check **Automatic purchasing** and select **Save purchasing plan**. A target of zero skips that product. Anyone in the room can change the shared plan.
+
+The forecast starts with stock on hand plus booked imports. It adds units made and subtracts units consumed or sold over the last 60 seconds of occupied room time. During startup the history may be shorter. Paused production, low power and service interruptions remove the affected production estimate. The forecast counts all booked imports, including any scheduled beyond the forecast window. It estimates future demand from past use and can overestimate demand after a large one-time sale.
+
+Every 10 seconds while the buyer’s room is occupied, the server checks for shortages. Market purchases use the current quote, with one lot of 1, 5 or 10 units per product per review. The largest proportional shortages go first. Market orders run before contract orders. Together they must stay within the saved spending limit and leave 100 credits in reserve. The limit resets at city minutes 1, 2, 3 and so on. Editing or pausing the plan does not reset spending. Manual purchases remain available separately.
+
+### Recurring supply contracts
+
+1. In **Trading partners**, select the product, units and price for one load. Choose a scheduled ship and set **Frequency** to three or six loads. Select **Offer contract**.
+2. The buyer reviews the maximum cost and selects **Sign supply contract**. Signing charges nothing. It authorizes future orders under the buyer’s purchasing plan. Enable automatic purchasing and set a positive target for that product to trigger deliveries.
+3. For a contracted product, the buyer skips the market and checks partners by lowest unit price. The server can book one full load per product per review, even if the shortage is smaller. It requires space, available budget and at least five units remaining with the seller. A busy or understocked supplier is skipped. If no supplier qualifies, the buyer checks again later.
+4. Either partner can **Cancel future loads**. Booked cargo still arrives. Each contract occupies its partnership until canceled or fully booked. When the last contract for a product ends, automatic market buying resumes if enabled. Pause the plan first to stop all new automatic orders.
+
+The buyer must be online for new automatic orders. A seller can be offline. Booked ships continue on real time. The city saves plans, spending, recent activity and remaining loads across restarts.
+
 ### Intercity cooperation
 
 Open **Trading partners** in two different cities on the same room server. Share the **Trade ID** beginning with TC-. Keep the private room code for people who should have full access. A trade ID lets a city send an invitation. It does not let its players join your room.

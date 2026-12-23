@@ -1,3 +1,4 @@
+import { setupPurchasing } from './room-purchasing.js';
 import { setupPartners } from './room-partners.js';
 import { setupHall } from './room-hall.js';
 import { apartments, arrivalPeriod, housingPlan, housingError, minimumApproval, population,
@@ -22,12 +23,14 @@ function rememberSession(value) {
 const orders = {}, projects = {};
 const renderHall = setupHall(send);
 const renderPartners = setupPartners(send);
+const renderPurchasing = setupPurchasing(send);
 
 function send(action) {
   if (socket?.readyState !== WebSocket.OPEN) return;
   text('feedback', '');
   text('hall-error', '');
   text('exchange-status', '');
+  text('buyer-feedback', '');
   text('crew-feedback', '');
   text('greeting', '');
   socket.send(JSON.stringify({ ...action, revision: city?.revision }));
@@ -276,6 +279,7 @@ form.onsubmit = event => {
   text('feedback', '');
   text('hall-error', '');
   text('exchange-status', '');
+  text('buyer-feedback', '');
   text('crew-feedback', '');
   text('greeting', '');
   text('connection', 'Connecting…');
@@ -289,6 +293,7 @@ form.onsubmit = event => {
       text('feedback', msg.error);
       if (city) text('hall-error', msg.error);
       if (city) text('exchange-status', msg.error);
+      if (city) text('buyer-feedback', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
       if (!city) socket.close(1000);
@@ -306,6 +311,7 @@ form.onsubmit = event => {
     syncWorld(city.sites, city.incident, city.citizens, city.housing);
     syncFreight(city.links, msg.serverTime);
     renderPartners(city, msg.tradeId, msg.serverTime);
+    renderPurchasing(city, msg.tradeId);
     renderHall(city, name, msg.code);
     renderHousing();
     el('role').value = msg.roles[name];

@@ -1,10 +1,12 @@
+import { allowance, keys, outlook, reviewPeriod } from '../src/room-logistics.js';
+import { buyingContracts, charge, measure } from './room-logistics.js';
 import { routes, schedule } from '../src/room-freight.js';
 import { stockLimit } from '../src/town/goods.js';
 import { randomBytes } from 'node:crypto';
 import { goods, record } from '../src/town/economy.js';
 import { calls } from '../src/room-rescue.js';
 
-function negotiate(city, other, id, peer, msg, now) {
+function negotiate(city, other, id, peer, msg, now, automatic) {
   const ours = city.links ??= [];
   const theirs = other.links ??= [];
   const a = ours.find(l => l.peer === peer);
@@ -21,6 +23,11 @@ function negotiate(city, other, id, peer, msg, now) {
     return log('Partnership requested', 'Partnership invitation');
   }
   if (!a || !b) return 'No such partnership.';
+  if (msg.action === 'cancelContract' && a.contract && b.contract) {
+    delete a.contract;
+    delete b.contract;
+    return log('Future deliveries canceled');
+  }
   if (a.shipment || b.shipment) return 'Wait for the ship to arrive.';
   if (msg.action === 'end') {
     city.links = ours.filter(l => l !== a);
@@ -32,14 +39,21 @@ function negotiate(city, other, id, peer, msg, now) {
     return log('Trade agreement signed');
   }
   if (a.status !== 'active' || b.status !== 'active') return 'Both cities must agree first.';
+  if (a.contract && !automatic) return 'Cancel future deliveries first.';
   if (msg.action === 'dismiss' && a.order) {
     delete a.order;
     delete b.order;
     return log('Request closed');
   }
   if (msg.action === 'accept') {
-    const order = a.order;
-    if (!order || order.from !== peer || b.order?.from !== peer) return 'No incoming offer.';
+    const order = automatic ? a.contract : a.order;
+    if (!order || order.from !== peer || (automatic ? b.contract : b.order)?.from !== peer) return 'No incoming offer.';
+    if (order.loads && !automatic) {
+      a.contract = b.contract = { ...order, remaining: order.loads };
+      delete a.order;
+      delete b.order;
+      return log('Signed supply contract', 'Supply contract accepted');
+    }
     if (order.kind === 'aid') {
       const incident = other.incident;
       if (!incident || incident.site !== order.site || incident.due !== order.due || incident.aided)
@@ -51,6 +65,18 @@ function negotiate(city, other, id, peer, msg, now) {
       log('Sent rescue team · 2 medical kits', 'Rescue team arrived · +30s');
     } else {
       const { key, quantity, total } = order;
+      if (automatic) {
+        if (!city.logistics?.enabled || !outlook(city, key).need || allowance(city) < total)
+          return 'No approved demand.';
+        if (other.stock[key] < quantity + 5) return 'Supplier reserve protected.';
+        charge(city, total);
+        const remaining = order.remaining - 1;
+        if (remaining) a.contract = b.contract = { ...order, remaining };
+        else {
+          delete a.contract;
+          delete b.contract;
+        }
+      }
       if (other.stock[key] < quantity) return 'Seller needs more stock.';
       if (city.stock[key] + quantity > stockLimit(city, key)) return 'Buyer needs more storage.';
       if (city.credits < total) return 'Buyer needs more credits.';
@@ -80,7 +106,9 @@ function negotiate(city, other, id, peer, msg, now) {
     if (city.stock[key] < quantity) return 'Not enough stock to offer.';
     const route = msg.route ?? '';
     if (route !== '' && !routes.some(r => r.key === route)) return 'Unknown shipping route.';
-    a.order = b.order = { kind: 'sale', from: id, key, quantity, total, route };
+    const loads = msg.loads ?? 1;
+    if (![1, 3, 6].includes(loads) || (loads > 1 && !route)) return 'Recurring contracts require scheduled freight.';
+    a.order = b.order = { kind: 'sale', from: id, key, quantity, total, route, loads: loads > 1 ? loads : 0 };
     return log('Sale offered', 'Sale offer received');
   }
   if (msg.action === 'aid') {
@@ -124,7 +152,7 @@ export function setupExchange(db, rooms, read, update, broadcast, clock) {
     return transact(room, code, peer, name, msg);
   }
 
-  function transact(room, code, peer, name, msg, delivery) {
+  function transact(room, code, peer, name, msg, delivery, automatic = false) {
     const partner = rooms.get(code);
     const saved = partner?.saved ?? read.get(code).state;
     const city = structuredClone(room.city);
@@ -143,8 +171,10 @@ export function setupExchange(db, rooms, read, update, broadcast, clock) {
       delete a.shipment;
       delete b.shipment;
     } else {
-      const error = negotiate(city, other, room.tradeId, peer, msg, clock());
+      const error = negotiate(city, other, room.tradeId, peer, msg, clock(), automatic);
       if (error) return error;
+      measure(city, room.city);
+      measure(other, partner?.city ?? JSON.parse(saved));
       city.ledger[0].actor = name;
       if (msg.action === 'accept') booking = city.links.find(l => l.peer === peer).shipment;
     }
@@ -186,5 +216,19 @@ export function setupExchange(db, rooms, read, update, broadcast, clock) {
       }
     }
   }
-  return { identify, handle, unload };
+  // Only the server tick can exercise a contract. Re-read the buyer after each commit.
+  function review(room) {
+    if (!room.city.logistics?.enabled || room.city.elapsed % reviewPeriod) return;
+    for (const key of keys) {
+      if (!outlook(room.city, key).need) continue;
+      const offers = buyingContracts(room.city, key)
+        .filter(l => !l.shipment && l.contract.total <= allowance(room.city))
+        .sort((a, b) => a.contract.total / a.contract.quantity - b.contract.total / b.contract.quantity);
+      for (const { peer } of offers) {
+        const code = resolve.get(peer).code;
+        if (!transact(room, code, peer, 'Auto buyer', { action: 'accept' }, null, true)) break;
+      }
+    }
+  }
+  return { identify, handle, unload, review };
 }

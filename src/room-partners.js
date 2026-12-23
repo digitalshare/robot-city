@@ -31,6 +31,15 @@ function partnerCard(link, id, send) {
     return card;
   }
   heading.append(node('span', 'Agreement active'));
+  if (link.contract) {
+    const c = link.contract;
+    const role = c.from === id ? 'Export' : 'Import';
+    const route = routes.find(r => r.key === c.route);
+    card.append(node('p', role + ' contract · ' + route.name + ' · ' + c.remaining + ' of ' + c.loads +
+      ' loads left · ' + c.quantity + ' × ' + goods[c.key].label + ' for ' + c.total + ' cr per load'));
+    button(card, 'Cancel future loads', 'cancelContract');
+    if (!link.shipment) return card;
+  }
   if (link.shipment) {
     const ship = link.shipment;
     const route = routes.find(r => r.key === ship.route);
@@ -53,12 +62,16 @@ function partnerCard(link, id, send) {
       order.quantity + ' × ' + goods[order.key].label + ' · ' + order.total + ' cr total';
     const action = aid ? 'Aid request' : incoming ? 'Import offer' : 'Export offer';
     card.append(node('p', action + ' · ' + terms));
-    if (!aid) {
+    if (order.loads) {
+      const route = routes.find(r => r.key === order.route);
+      card.append(node('p', route.name + ' · Up to ' + order.loads + ' loads at the price above per load · ' +
+        (order.total * order.loads) + ' cr maximum. The buyer’s saved plan triggers each shipment. The seller keeps five units.'));
+    } else if (!aid) {
       const route = routes.find(r => r.key === order.route);
       card.append(node('p', route ? route.name + ' · Sails every ' + route.interval +
         's · ' + route.seconds + 's transit · Pay on acceptance' : 'Instant delivery'));
     }
-    if (incoming) button(card, aid ? 'Send rescue team' : 'Accept purchase', 'accept').className = 'primary';
+    if (incoming) button(card, aid ? 'Send rescue team' : order.loads ? 'Sign supply contract' : 'Accept purchase', 'accept').className = 'primary';
     else card.append(node('span', 'Awaiting partner '));
     button(card, incoming ? 'Dismiss' : 'Withdraw', 'dismiss');
     return card;
@@ -78,12 +91,28 @@ function partnerCard(link, id, send) {
   service.add(new Option('Instant delivery', ''));
   const label = node('label', 'Delivery');
   label.append(service);
-  form.append(label, node('button', 'Offer sale'));
+  const loads = node('select');
+  for (const n of [1, 3, 6]) loads.add(new Option(n === 1 ? 'One sale' : n + ' loads', n));
+  const repeat = node('label', 'Frequency');
+  repeat.append(loads);
+  const submit = node('button', 'Offer sale');
+  const help = node('p');
+  function terms() {
+    loads.disabled = !service.value;
+    if (loads.disabled) loads.value = '1';
+    const recurring = loads.value !== '1';
+    submit.textContent = recurring ? 'Offer contract' : 'Offer sale';
+    help.textContent = recurring ? 'Units and price apply to each load. Orders ship when the buyer needs stock. You keep five units.' :
+      'Payment and loading happen on acceptance. Shipments reserve storage until arrival.';
+  }
+  service.onchange = loads.onchange = terms;
+  terms();
+  form.append(label, repeat, submit);
   form.onsubmit = event => {
     event.preventDefault();
-    act('offer', { key: item.value, quantity: Number(quantity.value), total: total.valueAsNumber, route: service.value });
+    act('offer', { key: item.value, quantity: Number(quantity.value), total: total.valueAsNumber, route: service.value, loads: Number(loads.value) });
   };
-  card.append(form, node('p', 'Payment and loading happen on acceptance. Shipments reserve storage until arrival.'));
+  card.append(form, help);
   button(card, 'Request emergency aid', 'aid').className = 'request-aid';
   button(card, 'End agreement', 'end');
   return card;

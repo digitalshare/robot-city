@@ -1,3 +1,4 @@
+import { configure, measure, marketReview } from './room-logistics.js';
 import { setupExchange } from './room-exchange.js';
 import { govern, tickGovernment } from './room-government.js';
 import { assign, buildHousing, tickHousing } from './room-housing.js';
@@ -14,6 +15,7 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player, players) {
   switch (action.type) {
+    case 'logistics': return configure(city, action);
     case 'election':
     case 'budget':
     case 'vote': return govern(city, action, name, players);
@@ -165,6 +167,8 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
       const changed = tickHousing(city);
       if (expireCall(city) || fiscalChange || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
     }
+    measure(city, room.city, !action);
+    if (!action) marketReview(city);
     const next = JSON.stringify(city);
     if (!update.run(next, room.code, room.saved).changes) {
       room.saved = read.get(room.code).state;
@@ -248,7 +252,7 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
   const timer = setInterval(() => {
     exchange.unload();
     for (const room of rooms.values()) {
-      try { commit(room); }
+      try { if (!commit(room)) exchange.review(room); }
       catch { for (const client of room.players.keys()) client.close(1011, 'Storage unavailable'); }
     }
   }, interval);
