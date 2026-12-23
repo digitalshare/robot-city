@@ -1,0 +1,140 @@
+const el = id => document.getElementById(id);
+const keys = new Set();
+let name, seed, view, transmit, driving, pulse, generation = 0;
+
+function controls() {
+  if (!view) return;
+  const down = (code, arrow) => Number(keys.has(code) || keys.has(arrow));
+  transmit({ type: 'input', drive: driving,
+    throttle: down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'),
+    turn: down('KeyA', 'ArrowLeft') - down('KeyD', 'ArrowRight') });
+  clearInterval(pulse);
+  if (keys.size) pulse = setInterval(controls, 200);
+}
+
+function stop() {
+  keys.clear();
+  clearInterval(pulse);
+  controls();
+}
+
+function key(event) {
+  if (!view || event.target.matches('input,select,textarea') ||
+      !/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(event.code)) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (event.type === 'keydown') keys.add(event.code);
+  else keys.delete(event.code);
+  controls();
+}
+window.addEventListener('keydown', key);
+window.addEventListener('keyup', key);
+window.addEventListener('blur', stop);
+document.addEventListener('visibilitychange', stop);
+document.addEventListener('focusin', event => {
+  if (event.target.matches('input,select,textarea')) stop();
+});
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.onpointerdown = event => {
+    button.setPointerCapture(event.pointerId);
+    keys.add(button.dataset.key);
+    controls();
+  };
+  button.onlostpointercapture = () => {
+    keys.delete(button.dataset.key);
+    controls();
+  };
+}
+
+function showMode() {
+  el('drive').textContent = driving ? 'Exit drive' : 'Drive';
+  el('drive').setAttribute('aria-pressed', String(driving));
+}
+el('drive').onclick = () => {
+  driving = !driving;
+  showMode();
+  controls();
+};
+el('camera').onclick = () => {
+  if (view) el('camera').textContent = view.toggle() ? 'Follow' : 'Overhead';
+};
+
+function exit() {
+  generation++;
+  if (view) {
+    view.destroy();
+    view = null;
+  }
+  stop();
+  el('street').hidden = true;
+  el('streets').disabled = false;
+  el('streets').textContent = 'Enter 3D city';
+  el('street-status').textContent = '';
+}
+el('streets').onclick = async () => {
+  if (view) {
+    transmit({ type: 'exit' });
+    exit();
+    return;
+  }
+  const attempt = ++generation;
+  el('streets').disabled = true;
+  el('street-status').textContent = 'Loading city…';
+  try {
+    const { createWorld } = await import('./room-world.js');
+    if (generation !== attempt) return;
+    el('street').hidden = false;
+    view = createWorld(seed, name);
+    driving = false;
+    showMode();
+    el('camera').textContent = 'Overhead';
+    el('streets').disabled = false;
+    el('streets').textContent = 'Exit 3D city';
+    transmit({ type: 'enter' });
+    el('street-bar').scrollIntoView({ block: 'start' });
+  } catch (error) {
+    exit();
+    el('street-status').textContent = '3D unavailable. Check WebGL support and try again.';
+    console.error(error);
+  }
+};
+
+el('chat').onsubmit = event => {
+  event.preventDefault();
+  const body = el('message').value.trim();
+  if (!body || !transmit) return;
+  transmit({ type: 'chat', body });
+  el('message').value = '';
+};
+
+function message(line) {
+  const log = el('messages');
+  const row = document.createElement('div'), author = document.createElement('b');
+  author.textContent = line.name;
+  row.append(author, ' · ', line.body);
+  log.append(row);
+  if (log.children.length > 40) log.firstChild.remove();
+  log.scrollTop = log.scrollHeight;
+}
+
+export function openSession(player, worldSeed, send) {
+  name = player;
+  seed = worldSeed;
+  transmit = send;
+}
+export function closeSession() {
+  exit();
+  transmit = null;
+  el('messages').replaceChildren();
+  el('message').value = '';
+}
+export function receive(msg) {
+  if (msg.type === 'chat') message(msg.line);
+  if (msg.type === 'history') msg.lines.forEach(message);
+  if (msg.type === 'positions' && view) {
+    view.update(msg.avatars);
+    const me = msg.avatars.find(p => p.name === name);
+    if (me) el('street-status').textContent = msg.avatars.length + ' on the streets · ' +
+      (me.drive ? 'Driving' : 'Robot') + ' · ' + Math.round(Math.abs(me.speed) * 3.6) + ' km/h';
+  }
+}

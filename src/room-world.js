@@ -1,0 +1,160 @@
+import * as THREE from 'three';
+import { buildTerrain } from './town/terrain.js';
+import { buildRoads, buildSectorRoads } from './town/roads.js';
+import { buildBuildings, buildBuilding } from './town/buildings.js';
+import { buildVegetation, buildSectorVegetation } from './town/vegetation.js';
+import { generateIslands } from './town/frontier.js';
+import { buildBridge, initFrontierView } from './town/frontier-view.js';
+import { BUILDINGS, sectorBuildingDef } from './town/data.js';
+import { world } from './town/world.js';
+import { buildFleetMesh } from './town/fleet.js';
+import { car } from './town/props.js';
+
+function populate(scene, seed) {
+  // This entry point has its own scene. No single-player roster or save is loaded.
+  world.buildings = [...BUILDINGS];
+  world.fixtures.clear();
+  world.obstacles = { circles: [], rings: [], segments: [] };
+  buildTerrain(scene);
+  buildRoads(scene);
+  buildBuildings(scene);
+  buildVegetation(scene);
+  const coast = initFrontierView(scene);
+  const islands = generateIslands(seed);
+  for (const island of islands) {
+    coast.reveal(island);
+    buildBridge(scene, island);
+    buildSectorRoads(island, false);
+    for (const b of island.buildings) {
+      const def = sectorBuildingDef(island, b);
+      world.buildings.push(def);
+      buildBuilding(scene, def);
+    }
+    buildSectorVegetation(scene, island, island.trees);
+  }
+  document.getElementById('locations').textContent = 'South pier branches · ' + islands.map(s => s.name).join(' / ');
+}
+
+function dispose(root) {
+  root.traverse(part => {
+    if (part.isInstancedMesh) part.dispose();
+    if (part.geometry && !part.geometry.userData.shared) part.geometry.dispose();
+    for (const mat of [part.material].flat()) {
+      if (!mat || mat.userData.shared) continue;
+      mat.map?.dispose();
+      mat.emissiveMap?.dispose();
+      mat.dispose();
+    }
+  });
+}
+
+export function createWorld(seed, name) {
+  const viewport = document.getElementById('viewport');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  viewport.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(58, 1, 0.12, 700);
+  scene.background = new THREE.Color(0xb9e4ff);
+  scene.fog = new THREE.Fog(0xb9e4ff, 100, 330);
+  const sun = new THREE.DirectionalLight(0xfff1d1, 2.1);
+  sun.position.set(65, 100, 30);
+  scene.add(sun, new THREE.HemisphereLight(0xe2f6ff, 0x8eb589, 2));
+  populate(scene, seed);
+  const resize = new ResizeObserver(() => {
+    const { clientWidth: w, clientHeight: h } = viewport;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  });
+  resize.observe(viewport);
+  const actors = new Map();
+  let overhead = false, previous = performance.now();
+
+  function add(p) {
+    const group = new THREE.Group(), robot = new THREE.Group();
+    buildFleetMesh(robot, 'citizen', p.color, true);
+    robot.scale.setScalar(1.55);
+    const vehicle = car(p.color);
+    vehicle.scale.setScalar(0.62);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.88, 0.98, 32), new THREE.MeshBasicMaterial({ color: p.color }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.04;
+    group.add(robot, vehicle, ring);
+    group.position.set(p.x, 0.12, p.z);
+    group.rotation.y = p.yaw;
+    scene.add(group);
+    const badge = document.createElement('span');
+    badge.textContent = p.name + (p.name === name ? ' · You' : '');
+    badge.style.borderColor = p.color;
+    document.getElementById('badges').append(badge);
+    actors.set(p.name, { group, robot, vehicle, badge });
+  }
+
+  function update(players) {
+    for (const [id, actor] of actors) {
+      if (players.some(p => p.name === id)) continue;
+      scene.remove(actor.group);
+      dispose(actor.group);
+      actor.badge.remove();
+      actors.delete(id);
+    }
+    for (const p of players) {
+      if (!actors.has(p.name)) add(p);
+      const actor = actors.get(p.name);
+      actor.target = p;
+      actor.vehicle.visible = p.drive;
+      actor.robot.visible = !p.drive;
+    }
+  }
+
+  const point = new THREE.Vector3();
+  function render(now) {
+    const self = actors.get(name);
+    if (!self) return;
+    const dt = Math.min((now - previous) / 1000, 0.2);
+    previous = now;
+    const blend = 1 - Math.exp(-dt * 18);
+    for (const { group, target, vehicle } of actors.values()) {
+      const dx = (target.x - group.position.x) * blend;
+      const dz = (target.z - group.position.z) * blend;
+      group.position.x += dx;
+      group.position.z += dz;
+      group.rotation.y += (target.yaw - group.rotation.y) * blend;
+      if (vehicle.visible) {
+        const distance = dx * Math.sin(target.yaw) + dz * Math.cos(target.yaw);
+        for (const child of vehicle.children) if (child.name === 'wheel') child.rotation.x += distance / 0.26;
+      }
+    }
+    const { x, z } = self.group.position;
+    const yaw = self.group.rotation.y;
+    const back = self.target.drive ? 9 : 6;
+    if (overhead) camera.position.set(x, 55, z + 14);
+    else camera.position.set(x - Math.sin(yaw) * back, back * 0.65, z - Math.cos(yaw) * back);
+    camera.lookAt(x, 1, z);
+    camera.updateMatrixWorld();
+    for (const { group, badge } of actors.values()) {
+      point.copy(group.position);
+      point.y += 1.85;
+      point.project(camera);
+      badge.hidden = Math.abs(point.z) > 1 || group.position.distanceTo(self.group.position) > 65;
+      badge.style.left = (point.x + 1) * 50 + '%';
+      badge.style.top = (1 - point.y) * 50 + '%';
+    }
+    renderer.render(scene, camera);
+  }
+  renderer.setAnimationLoop(render);
+  return {
+    update,
+    toggle() { return overhead = !overhead; },
+    destroy() {
+      renderer.setAnimationLoop(null);
+      resize.disconnect();
+      dispose(scene);
+      renderer.dispose();
+      renderer.domElement.remove();
+      document.getElementById('badges').replaceChildren();
+    },
+  };
+}

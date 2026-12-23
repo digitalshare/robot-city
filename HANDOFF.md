@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 17
+# Robot City handoff after Milestone 18
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–17 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–18 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -76,3 +76,11 @@ City Hall → World map controls the single-player archipelago. src/town/frontie
 Treat the generator and stable island indices as part of the save format. Version or migrate them before changing how an existing seed maps to buildings. restoreRoster mounts settlements before validating home IDs. Only newly founded settlements receive fresh crews.
 
 Run node --test scripts/frontier.test.mjs for generation across 200 seeds, flight and roster restoration, costs, benefits, geometry, charging and connected routes. All 98 Node tests and the production build passed. Chromium checked reloads during a survey and after settlement with accelerated simulation time. The full screenshot suite was not run.
+
+## Milestone 18 — Shared 3D streets
+
+The rooms page loads src/room-world.js on demand. Each room code determines a repeatable three-island layout with all bridges open. The scene reuses city models and roads. It has no single-player save, survey progression or live construction visuals. The shared economy and public works remain on the dashboard.
+
+src/room-controls.js sends steering inputs and renders chat as text. scripts/room-motion.js advances players on the server every 50 ms, expires stale input after 600 ms and checks land, buildings and other players. Driving uses simplified planar motion. Trees and other decorative props have no collision. scripts/rooms.js sends position updates to street participants independently of economic revisions. Avatars and the most recent 40 chat messages live in memory only. Emptying the room clears both.
+
+Run node --test scripts/room*.test.mjs for movement, terrain, chat, isolation, trades and recovery. All 103 Node tests and the production build passed with a bundle size warning. Two Chromium clients verified visible avatars, chat delivery, remote driving updates, leaving the street and trading. The full screenshot suite was not run.

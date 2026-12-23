@@ -1,3 +1,4 @@
+import { roomTerrain, spawn, input, step } from './room-motion.js';
 import { randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -54,9 +55,48 @@ export function attachRooms(server, filename, interval = 1000) {
   const ws = new WebSocketServer({ noServer: true, maxPayload: 2048 });
   const rooms = new Map();
 
+  function positions(room) {
+    const avatars = Array.from(room.avatars.values(), ({ name, color, x, z, yaw, speed, drive }) =>
+      ({ name, color, x, z, yaw, speed, drive }));
+    const data = JSON.stringify({ type: 'positions', avatars });
+    for (const client of room.avatars.keys()) {
+      if (client.readyState === WebSocket.OPEN && client.bufferedAmount < 65536) client.send(data);
+    }
+  }
+
+  function interact(room, client, msg) {
+    const name = room.players.get(client);
+    const now = Date.now();
+    if (msg.type === 'chat') {
+      const body = typeof msg.body === 'string' ? msg.body.trim() : '';
+      if (!body || body.length > 240) return 'Messages must contain 1–240 characters.';
+      if (now < client.chatAfter) return 'Wait a moment before sending again.';
+      client.chatAfter = now + 500;
+      const line = { name, body };
+      room.chat.push(line);
+      if (room.chat.length > 40) room.chat.shift();
+      const data = JSON.stringify({ type: 'chat', line });
+      for (const peer of room.players.keys()) if (peer.readyState === WebSocket.OPEN) peer.send(data);
+    } else if (msg.type === 'enter') {
+      if (room.avatars.has(client)) return;
+      room.inside ??= roomTerrain(room.seed);
+      room.avatars.set(client, spawn(room.avatars, name));
+      positions(room);
+    } else if (msg.type === 'exit') {
+      if (room.avatars.delete(client)) positions(room);
+    } else if (msg.type === 'input') {
+      const player = room.avatars.get(client);
+      if (!player) return 'Enter the streets first.';
+      const previous = player.drive;
+      const error = input(player, msg, now);
+      if (previous !== player.drive) positions(room);
+      return error;
+    } else return commit(room, msg, name);
+  }
+
   function broadcast(room) {
     const { region, firms, ...city } = room.city;
-    const payload = JSON.stringify({ code: room.code, players: [...room.players.values()], city });
+    const payload = JSON.stringify({ code: room.code, seed: room.seed, players: [...room.players.values()], city });
     for (const client of room.players.keys()) {
       if (client.readyState === WebSocket.OPEN) client.send(payload);
     }
@@ -101,7 +141,7 @@ export function attachRooms(server, filename, interval = 1000) {
     if (!room) {
       const row = read.get(code);
       if (!row) return 'Room not found.';
-      room = { code, players: new Map(), saved: row.state, city: JSON.parse(row.state) };
+      room = { code, seed: parseInt(code.slice(0, 8), 16), avatars: new Map(), chat: [], players: new Map(), saved: row.state, city: JSON.parse(row.state) };
       rooms.set(code, room);
     }
     if (room.players.size >= 12) return 'Room full.';
@@ -110,6 +150,7 @@ export function attachRooms(server, filename, interval = 1000) {
     client.room = room;
     room.players.set(client, name);
     broadcast(room);
+    if (room.chat.length) client.send(JSON.stringify({ type: 'history', lines: room.chat }));
   }
 
   ws.on('connection', client => {
@@ -120,6 +161,7 @@ export function attachRooms(server, filename, interval = 1000) {
       const room = client.room;
       if (!room) return;
       room.players.delete(client);
+      if (room.avatars.delete(client)) positions(room);
       if (!room.players.size) rooms.delete(room.code);
       else broadcast(room);
     });
@@ -129,13 +171,19 @@ export function attachRooms(server, filename, interval = 1000) {
         const msg = JSON.parse(data.toString());
         const room = client.room;
         if (!msg || typeof msg.type !== 'string') error = 'Invalid message.';
-        else error = room ? commit(room, msg, room.players.get(client)) : join(client, msg);
+        else error = room ? interact(room, client, msg) : join(client, msg);
       } catch {
         error = 'Unable to process request.';
       }
       if (error) client.send(JSON.stringify({ error }));
     });
   });
+  const motion = setInterval(() => {
+    const now = Date.now();
+    for (const room of rooms.values()) {
+      if (room.avatars.size && step(room.avatars, room.inside, now)) positions(room);
+    }
+  }, 50);
   const heartbeat = setInterval(() => {
     for (const client of ws.clients) {
       if (!client.alive) client.terminate();
@@ -161,6 +209,7 @@ export function attachRooms(server, filename, interval = 1000) {
   server.once('close', () => {
     clearInterval(timer);
     clearInterval(heartbeat);
+    clearInterval(motion);
     for (const client of ws.clients) client.terminate();
     ws.close();
     db.close();

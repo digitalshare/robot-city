@@ -183,7 +183,13 @@ Run the app with Node 24 and npm run dev. Choose **Economy → Multiplayer rooms
 
 The server checks stock, quotes and funds. If someone changes the city first, review the new figures and retry. A page refresh attempts to rejoin in the same tab. After a connection loss, use **Join city** and check activity before repeating a purchase. **Leave room** exits the session. The server pauses empty rooms and saves progress, including unfinished construction.
 
-Shared cities have their own economic dashboard. The single-player 3D map, robot roster, chat, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
+### Explore together
+
+Select **Enter 3D city** to appear near the south pier. Each player has a colored robot and a name tag. Use **W/S** to move forward or backward and **A/D** to turn. Arrow keys and the on-screen buttons also work. Choose **Drive** to switch to a car and **Exit drive** to return to your robot. Switch between **Overhead** and **Follow** to find your way. Turn around at spawn and follow the south pier to reach three islands. Each room has a repeatable layout with its bridges already open.
+
+Use **Room chat** to send up to 240 characters at a time. Anyone joining the room can see the latest 40 messages. Leaving the 3D view removes your avatar and keeps you in the room. Re-entering puts you back at the pier. Chat clears when everyone leaves or the server restarts.
+
+The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
 ## Civilization research and skills
 

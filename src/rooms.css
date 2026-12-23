@@ -36,3 +36,25 @@ section + section { margin-top:0 }
 ol { padding:0; list-style:none; max-height:500px; overflow:auto; overflow-wrap:anywhere }
 li { color:#edf8ff }
 @media(max-width:780px) { .layout { grid-template-columns:1fr } .stats { gap:5px } .stats section { padding:9px } small { font-size:10px } }
+
+#street-bar { margin: 12px 0; color: #9fead5; font-size: 14px; }
+#street-layout { display: grid; gap: 12px; }
+#street-layout:has(#street:not([hidden])) { grid-template-columns: minmax(0, 3fr) minmax(230px, 1fr); }
+#street { padding: 10px; }
+#viewport { position: relative; height: clamp(280px, 52vh, 550px); overflow: hidden; border-radius: 10px; background: #072039; }
+#viewport canvas { display: block; width: 100%; height: 100%; }
+#badges span { position: absolute; transform: translate(-50%,-100%); font-size: 12px; font-weight: 700; border: 2px solid; border-radius: 14px; background: #06162de0; padding: 2px 8px; white-space: nowrap; pointer-events: none; }
+#street-controls { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+#street-controls button { touch-action: none; user-select: none; flex: 1; padding: 9px; }
+#street-controls button:active, #drive[aria-pressed=true] { background: #146957; }
+#conversation { display: flex; flex-direction: column; }
+#messages { min-height: 42px; max-height: 200px; overflow: auto; overflow-wrap: anywhere; flex: 1; }
+#street:not([hidden]) + #conversation #messages { max-height: 48vh; }
+#messages b { color: #77edd1; }
+#messages:empty::before { content: 'Visible to this room until everyone leaves.'; color: #adbed1; font-size: 13px; }
+#chat { display: flex; gap: 6px; margin: 10px 0 0; }
+#message { min-width: 0; margin: 0; }
+@media(max-width:780px) {
+  #street-layout:has(#street:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  #street-controls button { padding: 7px; font-size: 13px; }
+}

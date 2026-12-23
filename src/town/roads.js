@@ -148,7 +148,7 @@ export function buildRoads(container) {
 // Roads for one docked sector: ring, roundabout, radial spokes, the connector back to
 // the core graph anchor, and a driveway per sector building. Also stitches the new
 // nodes and edges into ROAD_GRAPH so connectivity is queryable, not just visual.
-export function buildSectorRoads(sector) {
+export function buildSectorRoads(sector, connect = true) {
   const group = world.roads;
   const [ox, oz] = sector.offset;
   const dashes = [];
@@ -170,27 +170,29 @@ export function buildSectorRoads(sector) {
   const anchor = graphNode(sector.anchor);
   const entry = sectorPointAt(sector, 0, sector.ring);
   const entryId = `s:${sector.id}:in`;
-  graphAddNode(entryId, entry.x, entry.z);
+  if (connect) graphAddNode(entryId, entry.x, entry.z);
   if (anchor) {
     roadSegment(group, anchor.x, anchor.z, entry.x, entry.z, { dashInto: dashes });
     world.obstacles.segments.push({ ax: anchor.x, az: anchor.z, bx: entry.x, bz: entry.z, halfW: RING_W / 2 + 3 });
-    graphAddEdge(sector.anchor, entryId);
+    if (connect) graphAddEdge(sector.anchor, entryId);
   }
 
-  // ring nodes chained into a loop; node 0 is the entry the connector lands on
-  const ringIds = [entryId];
-  for (let k = 1; k < 8; k++) {
-    const id = `s:${sector.id}:r${k}`;
-    const p = sectorPointAt(sector, k, sector.ring);
-    graphAddNode(id, p.x, p.z);
-    ringIds.push(id);
-  }
-  for (let k = 0; k < 8; k++) graphAddEdge(ringIds[k], ringIds[(k + 1) % 8]);
+  if (connect) {
+    // ring nodes chained into a loop; node 0 is the entry the connector lands on
+    const ringIds = [entryId];
+    for (let k = 1; k < 8; k++) {
+      const id = `s:${sector.id}:r${k}`;
+      const p = sectorPointAt(sector, k, sector.ring);
+      graphAddNode(id, p.x, p.z);
+      ringIds.push(id);
+    }
+    for (let k = 0; k < 8; k++) graphAddEdge(ringIds[k], ringIds[(k + 1) % 8]);
 
-  // roundabout at the sector centre, joined to the ring by the radial spokes
-  const centreId = `s:${sector.id}:c`;
-  graphAddNode(centreId, ox, oz);
-  for (const k of SECTOR_SPOKE_NODES) graphAddEdge(centreId, ringIds[k]);
+    // roundabout at the sector centre, joined to the ring by the radial spokes
+    const centreId = `s:${sector.id}:c`;
+    graphAddNode(centreId, ox, oz);
+    for (const k of SECTOR_SPOKE_NODES) graphAddEdge(centreId, ringIds[k]);
+  }
 
   // driveways out to each sector building, which also become graph leaves
   for (const b of sector.buildings) {
@@ -199,7 +201,7 @@ export function buildSectorRoads(sector) {
     const far = sectorPointAt(sector, b.k, b.lr - 4);
     roadSegment(group, near.x, near.z, far.x, far.z, { width: 4 });
     world.obstacles.segments.push({ ax: near.x, az: near.z, bx: far.x, bz: far.z, halfW: 5 });
-    connectToGraph(`b:${def.id}`, def.pos[0], def.pos[1]);
+    if (connect) connectToGraph(`b:${def.id}`, def.pos[0], def.pos[1]);
   }
 
   addDashes(group, dashes);

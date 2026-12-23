@@ -110,3 +110,56 @@ test('SQLite preserves a funded upgrade across restart and completes it exactly 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('street movement is shared within a room and independent of economic revisions', async t => {
+  const { connect } = await start(t);
+  const a = await connect('Ada');
+  const b = await connect('Bo', a.initial.code);
+  const other = await connect('Ada');
+  assert.equal(a.initial.seed, b.initial.seed);
+  const drive = { type: 'input', turn: 0, throttle: 1, drive: true, x: 999 };
+  b.send(drive);
+  assert.match((await b.next()).error, /Enter/);
+  a.send({ type: 'enter' });
+  await a.next(m => m.avatars?.length === 1);
+  b.send({ type: 'enter' });
+  const pair = await b.next();
+  assert.deepEqual(await a.next(), pair);
+  assert.deepEqual(pair.avatars.map(p => p.name), ['Ada', 'Bo']);
+  a.send({ ...drive, turn: 99 });
+  assert.match((await a.next()).error, /Invalid/);
+  a.send(drive);
+  const moving = m => m.avatars?.[0].speed > 0;
+  const first = await b.next(moving);
+  assert.deepEqual(await a.next(moving), first);
+  assert.equal(first.avatars[0].drive, true);
+  assert.equal(first.avatars[0].x, pair.avatars[0].x);
+  assert.ok(first.avatars[0].z < pair.avatars[0].z);
+  a.socket.close();
+  const alone = await b.next(m => m.avatars?.length === 1);
+  assert.deepEqual(alone.avatars, [pair.avatars[1]]);
+  await b.next(m => m.players?.length === 1);
+  b.send(buy);
+  assert.equal((await b.next()).city.revision, 1);
+  other.send({ type: 'enter' });
+  assert.equal((await other.next()).avatars.length, 1);
+});
+
+test('chat uses the joined identity, rejects invalid messages and replays only in the same room', async t => {
+  const { connect } = await start(t);
+  const a = await connect('Ada');
+  const other = await connect('Bo');
+  for (const body of [' ', 'a'.repeat(241), 42]) {
+    a.send({ type: 'chat', body });
+    assert.match((await a.next()).error, /characters/);
+  }
+  a.send({ type: 'chat', name: 'Bo', body: ' Meet at the pier ' });
+  a.send({ type: 'chat', body: 'again' });
+  const line = { name: 'Ada', body: 'Meet at the pier' };
+  assert.deepEqual(await a.next(), { type: 'chat', line });
+  assert.match((await a.next()).error, /Wait/);
+  const b = await connect('Bo', a.initial.code);
+  assert.deepEqual(await b.next(), { type: 'history', lines: [line] });
+  other.send(buy);
+  assert.equal((await other.next()).city.revision, 1);
+});

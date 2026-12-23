@@ -1,3 +1,4 @@
+import { openSession, closeSession, receive } from './room-controls.js';
 import { goods } from './town/goods.js';
 import { plans } from './town/plans.js';
 
@@ -121,7 +122,13 @@ form.onsubmit = event => {
       if (!city) socket.close(1000);
       return;
     }
-    if (!city) rememberSession({ name, code: msg.code });
+    if (msg.type) return receive(msg);
+    if (!city) {
+      rememberSession({ name, code: msg.code });
+      openSession(name, msg.seed, action => {
+        if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(action));
+      });
+    }
     city = msg.city;
     el('lobby').hidden = true;
     el('room').hidden = false;
@@ -133,6 +140,7 @@ form.onsubmit = event => {
     render();
   };
   socket.onclose = event => {
+    closeSession();
     if (!city) rememberSession(null);
     socket = city = null;
     el('room').hidden = true;

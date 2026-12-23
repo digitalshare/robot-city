@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Multiplayer · Robot City</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./src/rooms.css">
 </head>
 <body>
@@ -12,7 +13,7 @@
     <section id="lobby">
       <small>ROBOT CITY / MULTIPLAYER</small>
       <h1>Run a city together</h1>
-      <p>Trade goods, manage power and fund upgrades with up to 12 players. The city pauses when everyone leaves.</p>
+      <p>Explore the streets, drive and run a city with up to 12 players. The city pauses when everyone leaves.</p>
       <form>
         <label>Display name<input id="name" maxlength="24" required autocomplete="nickname" placeholder="Your name"></label>
         <label>Room code<input id="code" maxlength="18" placeholder="Leave blank for a new city" autocomplete="off" spellcheck="false"></label>
@@ -25,6 +26,30 @@
       <div class="row"><h1>Shared city</h1><button id="leave">Leave room</button></div>
       <div class="row"><div>Room <strong id="invite"></strong> <button id="copy">Copy code</button></div><span id="time"></span></div>
       <p id="players"></p>
+      <div class="row" id="street-bar">
+        <button class="primary" id="streets">Enter 3D city</button>
+        <span id="street-status" role="status"></span>
+      </div>
+      <div id="street-layout">
+        <section id="street" hidden>
+          <div id="viewport"><div id="badges"></div></div>
+          <div id="street-controls">
+            <button id="drive">Drive</button>
+            <button id="camera">Overhead</button>
+            <button data-key="KeyA" aria-label="Left">←</button>
+            <button data-key="KeyW" aria-label="Forward">↑</button>
+            <button data-key="KeyS" aria-label="Reverse">↓</button>
+            <button data-key="KeyD" aria-label="Right">→</button>
+          </div>
+          <p>W/S to move · A/D to turn · Arrows also work. Follow the south pier to the islands.</p>
+          <p id="locations"></p>
+        </section>
+        <section id="conversation">
+          <h2>Room chat</h2>
+          <div id="messages" role="log" aria-label="Room chat"></div>
+          <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
+        </section>
+      </div>
       <div class="stats">
         <section><small>TREASURY</small><strong id="credits"></strong></section>
         <section><small>GRID RESERVE</small><strong id="power"></strong></section>
