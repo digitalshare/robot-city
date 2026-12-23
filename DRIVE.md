@@ -191,6 +191,22 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### City Hall in multiplayer rooms
+
+Choose **Open election**. Everyone online when voting begins can stand for mayor and vote once, including for themselves. A ballot closes after 30 seconds of occupied room time or when all eligible players have voted. A winner needs more than half of all eligible players. A tie or too many abstentions leaves the seat vacant and anyone can reopen the election. Votes are public. The room uses case-insensitive display names for voting and mayor access. Share room codes only with trusted players.
+
+The mayor serves four minutes and can propose budgets while at least 30 seconds remain. Set the tax, choose services, review the projected net change and select **Put to vote**. Anyone can still trade and manage projects. A budget needs separate majorities of eligible players and robot citizens. The citizens cast their votes immediately. The last approved budget stays in force across elections and server restarts. New rooms start with no taxes or services.
+
+| Budget choice | Effect |
+| --- | --- |
+| Resident tax | Collect 0, 2 or 4 credits per robot each minute. Satisfaction drops by 0, 4 or 12 points respectively. |
+| Parks | Spend 6 credits per minute to add 8 satisfaction points to each resident. |
+| Backup power | Spend 9 credits per minute to add up to 10 kWh, capped at 120 kWh. |
+
+Every 60 seconds on the city clock, taxes enter the shared treasury before service costs. If paying the full service bill would leave less than 100 credits, both services pause for the minute without a charge. The city retries at the next collection. The dashboard shows the forecast and the last actual collection. The tax affects satisfaction on approval. Park benefits change at collection.
+
+Machinists prefer backup power. Other citizens prefer parks unless power drops below 40 kWh. Citizens back a tax-free plan, a 2-credit plan with their preferred service or a treasury below 150 credits, and a 4-credit plan with both services if their satisfaction is at least 65%. They reject any deficit that would bring the treasury below 100 credits.
+
 ### Meet the locals
 
 Each room starts with three autonomous robots and can grow to nine. Enter the 3D city and find **Meet the locals** below the street view to see their activities, distances and lifetime production. They travel along the outside of the ring road. They do not occupy player slots or block vehicles.

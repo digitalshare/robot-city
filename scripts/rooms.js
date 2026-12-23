@@ -1,3 +1,4 @@
+import { govern, tickGovernment } from './room-government.js';
 import { assign, buildHousing, tickHousing } from './room-housing.js';
 import { initCitizens, greet, tickCitizens } from './room-citizens.js';
 import { roles } from '../src/room-rescue.js';
@@ -10,8 +11,11 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { newEconomy, trade, tickEconomy, importEnergy, record } from '../src/town/economy.js';
 import { plans } from '../src/town/plans.js';
 
-function command(city, action, name, role, player) {
+function command(city, action, name, role, player, players) {
   switch (action.type) {
+    case 'election':
+    case 'budget':
+    case 'vote': return govern(city, action, name, players);
     case 'housing': return buildHousing(city, action.key);
     case 'assign': return assign(city, action.target, action.job);
     case 'greet': return greet(city, name, player, action.target);
@@ -141,17 +145,21 @@ export function attachRooms(server, filename, interval = 1000) {
   function commit(room, action, client) {
     const city = structuredClone(room.city);
     if (action) {
-      if (action.revision !== city.revision) return 'City changed. Review the latest figures and retry.';
+      // Concurrent votes bind to the ballot ID, independent of other players' orders.
+      if (action.type !== 'vote' && action.revision !== city.revision) return 'City changed. Review the latest figures and retry.';
       const name = room.players.get(client);
-      const error = command(city, action, name, client.role, room.avatars.get(client));
+      const error = command(city, action, name, client.role, room.avatars.get(client), [...room.players.values()]);
       if (error) return error;
-      city.ledger[0].actor = name;
+      // Closing a ballot also records a city-wide outcome after the final vote.
+      const closed = action.type === 'vote' && !city.government.ballot;
+      city.ledger[closed ? 1 : 0].actor = name;
       city.revision++;
     } else {
       const project = city.project;
       advance(city);
+      const fiscalChange = tickGovernment(city);
       const changed = tickHousing(city);
-      if (expireCall(city) || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
+      if (expireCall(city) || fiscalChange || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
     }
     const next = JSON.stringify(city);
     if (!update.run(next, room.code, room.saved).changes) {

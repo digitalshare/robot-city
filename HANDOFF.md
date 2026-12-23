@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 22
+# Robot City handoff after Milestone 23
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–22 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–23 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -116,3 +116,11 @@ scripts/room-housing.js handles shared funding, construction deadlines, immigrat
 src/room-apartments.js renders reserved lots, frames and completed blocks. The room server reserves both footprints before construction. Residents use outdoor stops near their homes and jobs. Player slots remain separate. Run node --test scripts/room-housing.test.mjs scripts/rooms.test.mjs to check funding, demand, service recovery, route clearance, assignments and restart persistence.
 
 All 121 Node tests passed. The production build passed with the large chunk warning. Two Chromium clients verified apartment construction, a shared arrival and reassignment after reload. The full screenshot suite was not run.
+
+## Milestone 23 — Multiplayer city governance
+
+src/room-hall.js renders the room dashboard using src/room-government.js for forecasts and ballot summaries. scripts/room-government.js manages elections, terms, autonomous citizen votes and minute collections. Government state is initialized on the first election. The existing SQLite snapshot stores ballots, the current policy, the latest result and service payments. Ordinary orders still check city revisions. Votes check the open ballot ID and the socket's membership in a fixed electorate so simultaneous votes can both count.
+
+Display names are self-selected. The mayor's budget permission is a game mechanic for trusted rooms. This does not authenticate returning officeholders or prevent one person from joining under multiple names. See DRIVE.md for rules and thresholds.
+
+All 125 Node tests passed, including simultaneous voting, restart recovery, citizen rejection and reserve protection. The production build passed with the existing large chunk warning. Two Chromium clients elected a mayor, approved a budget and verified the first collection after reload. The full screenshot suite was not run.

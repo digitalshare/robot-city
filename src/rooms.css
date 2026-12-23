@@ -81,3 +81,13 @@ li { color:#edf8ff }
 #arrival { color:#8df2dc; margin:6px 0; }
 #lots button:enabled { background:#68e6c3; color:#082437; }
 #locals select { max-width:100%; }
+#hall { margin-top:14px; background:linear-gradient(120deg,#192e49,#12293c); overflow-wrap:anywhere; }
+#hall .stats > div { border-top:1px solid #446780; padding-top:8px; }
+#hall h3 { margin:0 0 12px; }
+#proposal,#ballot { background:#0a1d31; padding:16px; border-radius:12px; }
+#services label { display:flex; gap:9px; align-items:center; margin:12px 0; }
+#services input { width:18px; height:18px; margin:0; accent-color:#68e6c3; flex-shrink:0; }
+#options { display:flex; flex-wrap:wrap; gap:8px; }
+#options button { max-width:100%; overflow-wrap:anywhere; }
+#result:not(:empty) { margin-top:12px; color:#87efda; }
+#hall-error { color:#ffce83; }

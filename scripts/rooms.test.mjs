@@ -410,3 +410,45 @@ test('competing housing orders spend once and a new job survives a restart', asy
   assert.equal(d.initial.city.housing.willow.open, true);
   await third.close();
 });
+
+test('simultaneous mayor votes and a partially voted budget persist across restarts', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const { code } = a.initial;
+  const b = await first.connect('Bo', code);
+  await a.next();
+  a.send({ type: 'election', revision: 0 });
+  const ballot = (await a.next()).city.government.ballot;
+  await b.next();
+  const vote = { type: 'vote', id: ballot.id, choice: 'Ada', revision: 1 };
+  a.send(vote);
+  b.send(vote);
+  const elected = (await a.next(m => m.city?.government.mayor)).city;
+  assert.deepEqual((await b.next(m => m.city?.government.mayor)).city, elected);
+  assert.equal(elected.government.mayor, 'Ada');
+  const policy = { type: 'budget', tax: 2, parks: true, power: true, revision: elected.revision };
+  b.send({ ...policy, name: 'Ada' });
+  assert.match((await b.next()).error, /mayor/);
+  a.send(policy);
+  const id = (await a.next()).city.government.ballot.id;
+  const yes = { type: 'vote', choice: 'Yes', id };
+  a.send(yes);
+  const saved = (await a.next()).city;
+  await first.close();
+
+  const second = await start(t, file, 20);
+  const c = await second.connect('Bo', code);
+  assert.deepEqual(c.initial.city, saved);
+  c.send(yes);
+  const approved = (await c.next(m => m.city?.government.policy.tax === 2)).city;
+  assert.equal(approved.government.ballot, null);
+  assert.equal(approved.ledger[0].actor, undefined);
+  assert.equal(approved.ledger[1].actor, 'Bo');
+  const paid = (await c.next(m => m.city?.elapsed === 60)).city;
+  assert.equal(paid.credits, 591);
+  assert.equal(paid.government.statement.spent, 15);
+  await second.close();
+});

@@ -51,6 +51,32 @@
           <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
         </section>
       </div>
+      <section id="hall">
+        <div class="row"><small>CITY HALL</small><strong id="mayor"></strong></div>
+        <div class="row"><h2>Shared budget</h2><button id="elect">Open election</button></div>
+        <p id="policy"></p>
+        <div class="stats">
+          <div><small>TAX INCOME</small><strong id="revenue"></strong></div>
+          <div><small>SERVICES</small><strong id="cost"></strong></div>
+          <div><small>NET PER MINUTE</small><strong id="balance"></strong></div>
+        </div>
+        <p id="accounts"></p>
+        <p>Players elect a mayor for four minutes. Budgets need a majority of eligible players and a majority of citizens. Votes are public.</p>
+        <div id="proposal" hidden>
+          <h3>Propose a budget</h3>
+          <label>Tax per resident per minute <select id="tax"></select></label>
+          <div id="services"></div>
+          <div class="row"><span id="estimate"></span><button class="primary" id="propose">Put to vote</button></div>
+        </div>
+        <div id="ballot" hidden>
+          <h3 id="question"></h3>
+          <p id="electorate"></p>
+          <div id="options"></div>
+        </div>
+        <p id="result" role="status"></p>
+        <p id="opinions"></p>
+        <div id="hall-error" role="alert"></div>
+      </section>
       <section id="housing">
         <div class="row"><small>HOUSING</small><strong id="population"></strong></div>
         <h2>South pier apartments</h2>

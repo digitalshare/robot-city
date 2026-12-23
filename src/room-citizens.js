@@ -50,6 +50,9 @@ export function profileOf(bot) {
 export function conditions(city) {
   const issues = [];
   let score = 90;
+  const tax = city.government?.policy.tax;
+  if (tax) { score -= tax === 4 ? 12 : 4; issues.push('Resident taxes'); }
+  if (city.government?.statement?.parks) score += 8;
   if (city.power < 25) { score -= 30; issues.push('Low power'); }
   if (city.incident) { score -= 30; issues.push('Active emergency'); }
   if (city.stock.supplies < 10 || city.stock.medicine < 5) {
@@ -61,7 +64,7 @@ export function conditions(city) {
 }
 
 export function satisfaction(city, bot) {
-  return Math.max(0, conditions(city).score + (bot.greeted === dayOf(city) ? 10 : 0));
+  return Math.min(100, Math.max(0, conditions(city).score + (bot.greeted === dayOf(city) ? 10 : 0)));
 }
 
 export function population(city) {

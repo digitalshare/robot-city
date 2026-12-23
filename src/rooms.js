@@ -1,3 +1,4 @@
+import { setupHall } from './room-hall.js';
 import { apartments, arrivalPeriod, housingPlan, housingError, minimumApproval, population,
   conditions, satisfaction, profileOf, citizens, dayLength, dayOf, greetingError, location as citizenPoint } from './room-citizens.js';
 import { calls, duration, radius, roles, responseError } from './room-rescue.js';
@@ -18,10 +19,12 @@ function rememberSession(value) {
   } catch { /* Rejoining by code also works when storage is blocked. */ }
 }
 const orders = {}, projects = {};
+const renderHall = setupHall(send);
 
 function send(action) {
   if (socket?.readyState !== WebSocket.OPEN) return;
   text('feedback', '');
+  text('hall-error', '');
   text('crew-feedback', '');
   text('greeting', '');
   socket.send(JSON.stringify({ ...action, revision: city?.revision }));
@@ -267,6 +270,7 @@ form.onsubmit = event => {
   const name = el('name').value.trim();
   el('enter').disabled = true;
   text('feedback', '');
+  text('hall-error', '');
   text('crew-feedback', '');
   text('greeting', '');
   text('connection', 'Connecting…');
@@ -278,6 +282,7 @@ form.onsubmit = event => {
     const msg = JSON.parse(event.data);
     if (msg.error) {
       text('feedback', msg.error);
+      if (city) text('hall-error', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
       if (!city) socket.close(1000);
@@ -293,6 +298,7 @@ form.onsubmit = event => {
     }
     city = msg.city;
     syncWorld(city.sites, city.incident, city.citizens, city.housing);
+    renderHall(city, name, msg.code);
     renderHousing();
     el('role').value = msg.roles[name];
     renderMissions(me);
