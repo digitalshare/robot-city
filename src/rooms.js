@@ -4,8 +4,8 @@ import { apartments, arrivalPeriod, housingPlan, housingError, minimumApproval, 
   conditions, satisfaction, profileOf, citizens, dayLength, dayOf, greetingError, location as citizenPoint } from './room-citizens.js';
 import { calls, duration, radius, roles, responseError } from './room-rescue.js';
 import { sites, missionError } from './room-sites.js';
-import { openSession, closeSession, receive, syncWorld } from './room-controls.js';
-import { goods } from './town/goods.js';
+import { openSession, closeSession, receive, syncWorld, syncFreight } from './room-controls.js';
+import { goods, stockLimit } from './town/goods.js';
 import { plans } from './town/plans.js';
 
 const el = id => document.getElementById(id);
@@ -225,11 +225,12 @@ function render() {
   const quantity = Number(el('quantity').value);
   for (const [key, item] of Object.entries(goods)) {
     const order = orders[key], stock = city.stock[key];
-    order.detail.textContent = stock + ' / ' + item.capacity;
+    const limit = stockLimit(city, key);
+    order.detail.textContent = stock + ' / ' + item.capacity + (limit < item.capacity ? ' · ' + (item.capacity - limit) + ' inbound' : '');
     for (const side of ['buy', 'sell']) {
       const price = item[side] + city.prices[key], buying = side === 'buy';
       order[side].textContent = (buying ? 'Buy ' : 'Sell ') + quantity * price;
-      order[side].disabled = buying ? stock + quantity > item.capacity || city.credits < quantity * price : stock < quantity;
+      order[side].disabled = buying ? stock + quantity > limit || city.credits < quantity * price : stock < quantity;
       order[side].onclick = () => send({ type: 'trade', side, key, price, quantity });
     }
   }
@@ -303,7 +304,8 @@ form.onsubmit = event => {
     }
     city = msg.city;
     syncWorld(city.sites, city.incident, city.citizens, city.housing);
-    renderPartners(city, msg.tradeId);
+    syncFreight(city.links, msg.serverTime);
+    renderPartners(city, msg.tradeId, msg.serverTime);
     renderHall(city, name, msg.code);
     renderHousing();
     el('role').value = msg.roles[name];

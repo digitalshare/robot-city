@@ -101,3 +101,8 @@ li { color:#edf8ff }
 .partner input { max-width:110px; margin:0; }
 .partner > button { margin:4px 8px 4px 0; }
 #exchange-status:not(:empty) { margin-top:12px; }
+.partner progress { display:block; width:100%; accent-color:#68e6c3; margin-bottom:6px; }
+.partner label,.partner select { max-width:100%; min-width:0; }
+.voyage,#ship-info { color:#8cefd5; margin-right:12px; }
+#street-controls[hidden] { display:none; }
+#ship-camera { margin:10px 0; }

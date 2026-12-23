@@ -1,3 +1,5 @@
+import { routes, voyage } from './room-freight.js';
+import { watchShip } from './room-controls.js';
 import { goods } from './town/goods.js';
 
 const el = id => document.getElementById(id);
@@ -29,6 +31,21 @@ function partnerCard(link, id, send) {
     return card;
   }
   heading.append(node('span', 'Agreement active'));
+  if (link.shipment) {
+    const ship = link.shipment;
+    const route = routes.find(r => r.key === ship.route);
+    const direction = ship.incoming ? 'Inbound' : 'Outbound';
+    const watch = node('button', 'Track ship in 3D');
+    watch.onclick = () => watchShip(ship.id);
+    const progress = node('progress');
+    progress.max = 1;
+    progress.setAttribute('aria-label', 'Voyage progress');
+    const status = node('strong');
+    status.className = 'voyage';
+    card.append(node('p', direction + ' · ' + route.name + ' · ' + ship.quantity + ' × ' +
+      goods[ship.key].label + ' · ' + ship.total + ' cr paid'), progress, status, watch);
+    return card;
+  }
   if (order) {
     const incoming = order.from !== id;
     const aid = order.kind === 'aid';
@@ -36,6 +53,11 @@ function partnerCard(link, id, send) {
       order.quantity + ' × ' + goods[order.key].label + ' · ' + order.total + ' cr total';
     const action = aid ? 'Aid request' : incoming ? 'Import offer' : 'Export offer';
     card.append(node('p', action + ' · ' + terms));
+    if (!aid) {
+      const route = routes.find(r => r.key === order.route);
+      card.append(node('p', route ? route.name + ' · Sails every ' + route.interval +
+        's · ' + route.seconds + 's transit · Pay on acceptance' : 'Instant delivery'));
+    }
     if (incoming) button(card, aid ? 'Send rescue team' : 'Accept purchase', 'accept').className = 'primary';
     else card.append(node('span', 'Awaiting partner '));
     button(card, incoming ? 'Dismiss' : 'Withdraw', 'dismiss');
@@ -51,12 +73,17 @@ function partnerCard(link, id, send) {
     label.append(control);
     form.append(label);
   }
-  form.append(node('button', 'Offer sale'));
+  const service = node('select');
+  for (const r of routes) service.add(new Option(r.name + ' · every ' + r.interval + 's · ' + r.seconds + 's trip', r.key));
+  service.add(new Option('Instant delivery', ''));
+  const label = node('label', 'Delivery');
+  label.append(service);
+  form.append(label, node('button', 'Offer sale'));
   form.onsubmit = event => {
     event.preventDefault();
-    act('offer', { key: item.value, quantity: Number(quantity.value), total: total.valueAsNumber });
+    act('offer', { key: item.value, quantity: Number(quantity.value), total: total.valueAsNumber, route: service.value });
   };
-  card.append(form, node('p', 'Stock and credits move only when the buyer accepts.'));
+  card.append(form, node('p', 'Payment and loading happen on acceptance. Shipments reserve storage until arrival.'));
   button(card, 'Request emergency aid', 'aid').className = 'request-aid';
   button(card, 'End agreement', 'end');
   return card;
@@ -77,7 +104,7 @@ export function setupPartners(send) {
       el('exchange-status').textContent = 'Select the trade ID above to copy it.';
     }
   };
-  return (city, id) => {
+  return (city, id, now) => {
     if (previous !== id) {
       previous = id;
       cards.clear();
@@ -104,6 +131,11 @@ export function setupPartners(send) {
         else el('partnerships').append(next);
         cards.set(link.peer, next);
         card = next;
+      }
+      if (link.shipment) {
+        const { progress, status } = voyage(link.shipment, now);
+        card.querySelector('progress').value = progress;
+        card.querySelector('.voyage').textContent = status;
       }
       const aid = card.querySelector('.request-aid');
       if (aid) aid.disabled = !city.incident || city.incident.aided || requested;

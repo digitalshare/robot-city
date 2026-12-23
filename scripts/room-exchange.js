@@ -1,8 +1,10 @@
+import { routes, schedule } from '../src/room-freight.js';
+import { stockLimit } from '../src/town/goods.js';
 import { randomBytes } from 'node:crypto';
 import { goods, record } from '../src/town/economy.js';
 import { calls } from '../src/room-rescue.js';
 
-function negotiate(city, other, id, peer, msg) {
+function negotiate(city, other, id, peer, msg, now) {
   const ours = city.links ??= [];
   const theirs = other.links ??= [];
   const a = ours.find(l => l.peer === peer);
@@ -19,6 +21,7 @@ function negotiate(city, other, id, peer, msg) {
     return log('Partnership requested', 'Partnership invitation');
   }
   if (!a || !b) return 'No such partnership.';
+  if (a.shipment || b.shipment) return 'Wait for the ship to arrive.';
   if (msg.action === 'end') {
     city.links = ours.filter(l => l !== a);
     other.links = theirs.filter(l => l !== b);
@@ -49,12 +52,21 @@ function negotiate(city, other, id, peer, msg) {
     } else {
       const { key, quantity, total } = order;
       if (other.stock[key] < quantity) return 'Seller needs more stock.';
-      if (city.stock[key] + quantity > goods[key].capacity) return 'Buyer needs more storage.';
+      if (city.stock[key] + quantity > stockLimit(city, key)) return 'Buyer needs more storage.';
       if (city.credits < total) return 'Buyer needs more credits.';
       other.stock[key] -= quantity;
-      city.stock[key] += quantity;
       const item = quantity + ' × ' + goods[key].label;
-      log('Imported ' + item, 'Exported ' + item, -total);
+      if (order.route) {
+        const route = routes.find(r => r.key === order.route);
+        const shipment = { ...order, ...schedule(route, now), id: randomBytes(10).toString('hex') };
+        const berth = links => [0, 1, 2, 3, 4, 5].find(n => !links.some(l => l.shipment?.berth === n));
+        a.shipment = { ...shipment, incoming: true, berth: berth(ours) };
+        b.shipment = { ...shipment, incoming: false, berth: berth(theirs) };
+        log('Booked import ' + item, 'Loaded ' + item, -total);
+      } else {
+        city.stock[key] += quantity;
+        log('Imported ' + item, 'Exported ' + item, -total);
+      }
     }
     delete a.order;
     delete b.order;
@@ -66,7 +78,9 @@ function negotiate(city, other, id, peer, msg) {
     if (typeof key !== 'string' || !Object.hasOwn(goods, key) || ![1, 5, 10].includes(quantity) ||
         !Number.isInteger(total) || total < 1 || total > 500) return 'Invalid sale terms.';
     if (city.stock[key] < quantity) return 'Not enough stock to offer.';
-    a.order = b.order = { kind: 'sale', from: id, key, quantity, total };
+    const route = msg.route ?? '';
+    if (route !== '' && !routes.some(r => r.key === route)) return 'Unknown shipping route.';
+    a.order = b.order = { kind: 'sale', from: id, key, quantity, total, route };
     return log('Sale offered', 'Sale offer received');
   }
   if (msg.action === 'aid') {
@@ -81,7 +95,12 @@ function negotiate(city, other, id, peer, msg) {
   return 'Unknown partnership action.';
 }
 
-export function setupExchange(db, rooms, read, update, broadcast) {
+export function setupExchange(db, rooms, read, update, broadcast, clock) {
+  db.exec('CREATE TABLE IF NOT EXISTS sailings (id TEXT PRIMARY KEY, buyer TEXT, seller TEXT, arrive INTEGER)');
+  db.exec('CREATE INDEX IF NOT EXISTS arrival_time ON sailings(arrive)');
+  const book = db.prepare('INSERT INTO sailings VALUES (?, ?, ?, ?)');
+  const due = db.prepare('SELECT * FROM sailings WHERE arrive <= ?');
+  const remove = db.prepare('DELETE FROM sailings WHERE id = ?');
   // Public identifiers are independent of the private room access codes.
   db.exec('CREATE TABLE IF NOT EXISTS trade_ids (code TEXT PRIMARY KEY, id TEXT UNIQUE NOT NULL)');
   const register = db.prepare('INSERT INTO trade_ids VALUES (?, ?)');
@@ -102,13 +121,33 @@ export function setupExchange(db, rooms, read, update, broadcast) {
       return 'Enter another city’s trade ID.';
     const code = resolve.get(peer)?.code;
     if (!code) return 'Trade ID not found on this server.';
+    return transact(room, code, peer, name, msg);
+  }
+
+  function transact(room, code, peer, name, msg, delivery) {
     const partner = rooms.get(code);
     const saved = partner?.saved ?? read.get(code).state;
     const city = structuredClone(room.city);
     const other = partner ? structuredClone(partner.city) : JSON.parse(saved);
-    const error = negotiate(city, other, room.tradeId, peer, msg);
-    if (error) return error;
-    city.ledger[0].actor = name;
+    let booking;
+    if (delivery) {
+      const a = city.links.find(l => l.shipment?.id === delivery.id);
+      const b = other.links.find(l => l.shipment?.id === delivery.id);
+      if (!a?.shipment.incoming || !b || b.shipment.incoming) throw new Error('Mismatched cargo manifests');
+      const { key, quantity } = a.shipment;
+      if (city.stock[key] + quantity > goods[key].capacity) throw new Error('Missing reserved storage');
+      city.stock[key] += quantity;
+      const item = quantity + ' × ' + goods[key].label;
+      record('Unloaded ' + item + ' · ' + peer, 0, city);
+      record('Delivered ' + item + ' · ' + room.tradeId, 0, other);
+      delete a.shipment;
+      delete b.shipment;
+    } else {
+      const error = negotiate(city, other, room.tradeId, peer, msg, clock());
+      if (error) return error;
+      city.ledger[0].actor = name;
+      if (msg.action === 'accept') booking = city.links.find(l => l.peer === peer).shipment;
+    }
     city.revision++;
     other.revision++;
     const next = JSON.stringify(city), remote = JSON.stringify(other);
@@ -119,6 +158,8 @@ export function setupExchange(db, rooms, read, update, broadcast) {
         db.exec('ROLLBACK');
         return 'A city changed elsewhere. Review the latest balances and retry.';
       }
+      if (booking) book.run(booking.id, room.code, code, booking.arrive);
+      if (delivery && !remove.run(delivery.id).changes) throw new Error('Shipment already unloaded');
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
@@ -126,8 +167,24 @@ export function setupExchange(db, rooms, read, update, broadcast) {
     }
     Object.assign(room, { saved: next, city });
     if (partner) Object.assign(partner, { saved: remote, city: other });
-    broadcast(room);
+    if (rooms.has(room.code)) broadcast(room);
     if (partner) broadcast(partner);
   }
-  return { identify, handle };
+  function unload() {
+    for (const delivery of due.all(clock())) {
+      const { buyer, seller } = delivery;
+      try {
+        let room = rooms.get(buyer);
+        if (!room) {
+          const saved = read.get(buyer).state;
+          room = { code: buyer, tradeId: identify(buyer), saved, city: JSON.parse(saved) };
+        }
+        transact(room, seller, identify(seller), null, null, delivery);
+      } catch (error) {
+        // The transaction leaves the sailing queued for the next tick.
+        console.error('Cargo delivery deferred', delivery.id, error.message);
+      }
+    }
+  }
+  return { identify, handle, unload };
 }

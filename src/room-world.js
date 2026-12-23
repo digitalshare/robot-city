@@ -1,3 +1,4 @@
+import { harbor } from './room-ships.js';
 import { buildApartments } from './room-apartments.js';
 import { apartments, profileOf, location as citizenPoint } from './room-citizens.js';
 import { calls, radius } from './room-rescue.js';
@@ -67,6 +68,8 @@ export function createWorld(seed, name) {
   sun.position.set(65, 100, 30);
   scene.add(sun, new THREE.HemisphereLight(0xe2f6ff, 0x8eb589, 2));
   populate(scene, seed);
+  const port = harbor(scene, dispose);
+  let tracking;
   const resize = new ResizeObserver(() => {
     const { clientWidth: w, clientHeight: h } = viewport;
     if (!w || !h) return;
@@ -184,6 +187,7 @@ export function createWorld(seed, name) {
     if (overhead) camera.position.set(x, 55, z + 14);
     else camera.position.set(x - Math.sin(yaw) * back, back * 0.65, z - Math.cos(yaw) * back);
     camera.lookAt(x, 1, z);
+    port.render(now, tracking, camera);
     camera.updateMatrixWorld();
     const placed = [];
     const width = viewport.clientWidth, height = viewport.clientHeight;
@@ -192,7 +196,7 @@ export function createWorld(seed, name) {
       point.y += 1.85;
       point.project(camera);
       const local = badge.className === 'local';
-      badge.hidden = Math.abs(point.z) > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1 ||
+      badge.hidden = !!tracking || Math.abs(point.z) > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1 ||
         group.position.distanceTo(self.group.position) > (local ? 32 : 65);
       if (badge.hidden) continue;
       const left = (point.x + 1) * width / 2;
@@ -210,7 +214,8 @@ export function createWorld(seed, name) {
   }
   renderer.setAnimationLoop(render);
   return {
-    update, residents,
+    update, residents, freight: port.sync,
+    track(id) { tracking = id; },
     build: construction(scene),
     alert(event) {
       beacon.visible = !!event;

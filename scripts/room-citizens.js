@@ -1,3 +1,4 @@
+import { stockLimit } from '../src/town/goods.js';
 import { apartments, citizens, profileOf, dayOf, dayLength, greetingError } from '../src/room-citizens.js';
 import { goods, record } from '../src/town/economy.js';
 
@@ -35,7 +36,7 @@ function destination(city, profile, i) {
     return [pier(i), 'Sheltering at the pier'];
   if (!city.productionEnabled || city.power < 10.5)
     return [home, 'Off duty at home'];
-  if (city.stock[profile.key] >= goods[profile.key].capacity)
+  if (city.stock[profile.key] >= stockLimit(city, profile.key))
     return [profile.breakAt + offset, profile.leisure + ' · stock full'];
   return [profile.work + offset, profile.workplace];
 }
@@ -55,7 +56,7 @@ export function tickCitizens(city) {
     // Output shares the economy's ten-second revision boundary.
     if (activity !== profile.workplace || city.elapsed % 30 !== 0) return;
     const key = profile.key;
-    const units = Math.min(1 + Number(bot.bonus), goods[key].capacity - city.stock[key],
+    const units = Math.min(1 + Number(bot.bonus), stockLimit(city, key) - city.stock[key],
       Math.floor((city.power - 10) * 2));
     if (units < 1) return;
     city.stock[key] += units;

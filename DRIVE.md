@@ -196,12 +196,28 @@ The shared dashboard remains available below the streets. Public works change th
 Open **Trading partners** in two different cities on the same room server. Share the **Trade ID** beginning with TC-. Keep the private room code for people who should have full access. A trade ID lets a city send an invitation. It does not let its players join your room.
 
 1. Enter the other city's trade ID and choose **Invite city**. The other city can **Sign agreement** or decline. A city can have six active or pending partnerships in total.
-2. To sell, select supplies, machine parts or medical kits, choose 1, 5 or 10 units, and enter a **total price** of 1–500 credits. Select **Offer sale**. A partnership can have one pending sale or aid request at a time.
-3. The buyer reviews the offer and selects **Accept purchase**. Goods and credits move together. Offers reserve nothing. If the seller runs short or the buyer lacks credits or space, either city can resolve the shortage and retry. A seller can be offline when the offer is accepted.
+2. To sell, select supplies, machine parts or medical kits, choose 1, 5 or 10 units, and enter a **total price** of 1–500 credits. Choose a delivery method and select **Offer sale**. A partnership can handle one pending sale, shipment or aid request at a time.
+3. The buyer reviews the offer and selects **Accept purchase**. The seller receives payment and releases the goods on acceptance. Unaccepted offers reserve nothing. If the seller runs short or the buyer lacks credits or space, either city can resolve the shortage and retry. A seller can be offline when the offer is accepted.
 4. During an active emergency, choose **Request emergency aid** on a free partnership. The partner can spend two medical kits to **Send rescue team**. This adds 30 seconds once per call. The two local response tasks still need different players. A closed emergency cannot consume aid. Dismiss or withdraw any outstanding request to free the partnership.
 5. Use **Withdraw** or **Dismiss** to clear a pending exchange. Either side can then **End agreement**. Completed transfers stand.
 
 All members of a room can manage agreements. Partners see the trade ID and shared terms, including the emergency type for aid requests. Each city keeps its own balances, player names, chat and city activity private. Agreements and outstanding requests survive a restart.
+
+### Scheduled cargo ships
+
+Choose **Delivery** in a trading partner’s sale form. The buyer sees the route and price before accepting. The same routes are available between any two partner cities.
+
+| Delivery | Departure | Travel time |
+| --- | --- | --- |
+| East express (default) | Next 15-second boundary | 20 seconds |
+| West passage | Next 30-second boundary | 35 seconds |
+| Instant delivery | On acceptance | Immediate |
+
+Scheduled cargo leaves the seller’s stock on acceptance. The buyer pays then and reserves warehouse capacity for the shipment. **Market** shows inbound quantities separately. The goods become available only after unloading. A booked shipment cannot be canceled and the agreement stays open until delivery. Other partners remain available for trading and emergency aid.
+
+Select **Track ship in 3D** on the partnership card to open the ship camera. The exporting city sees the ship leave its dock and the importing city sees it approach. Both views follow the same sailing schedule. Choose **Return to player** to resume driving or walking. The camera returns automatically when the cargo arrives. **City activity** records loading and unloading.
+
+Ship schedules use real server time. Deliveries continue while both rooms are empty, even though their local economies pause. The server processes overdue deliveries on startup. Each room retains its own local 3D map.
 
 ### City Hall in multiplayer rooms
 

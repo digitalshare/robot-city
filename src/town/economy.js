@@ -3,7 +3,7 @@ import { knows, newResearch, restoreResearch } from './research.js';
 import { restoreIncident, scenarios } from './emergencies.js';
 // All balances are whole credits. Energy is measured in kWh and advances on
 // the same simulation clock as shifts, including when the dashboard is closed.
-import { goods, powerCapacity } from './goods.js';
+import { goods, stockLimit, powerCapacity } from './goods.js';
 import { newRegion, restoreRegion, advanceRegion } from './region.js';
 export { goods, powerCapacity };
 const period = 10;
@@ -127,7 +127,7 @@ export function trade(key, side, quantity, expectedPrice, city = economy) {
   const price = quote(key, side, city);
   if (expectedPrice !== undefined && price !== expectedPrice) return 'Price changed. Review the new quote.';
   const amount = -change * price;
-  if (city.stock[key] + change > item.capacity) return 'Insufficient storage space.';
+  if (city.stock[key] + change > stockLimit(city, key)) return 'Insufficient storage space.';
   if (city.stock[key] + change < 0) return 'Insufficient stock.';
   if (city.credits + amount < 0) return 'Insufficient credits.';
   city.stock[key] += change;
@@ -185,7 +185,7 @@ function produce(city) {
     if ((site === 'factory' && key === 'parts') || (site === 'warehouse' && key === 'supplies')) continue;
     const available = Math.floor((city.power - 10 + 1e-9) / energy);
     if (available < 1) break;
-    const units = Math.min(productionLimit(city, key), item.capacity - city.stock[key], available);
+    const units = Math.min(productionLimit(city, key), stockLimit(city, key) - city.stock[key], available);
     city.power = Math.max(10, city.power - units * energy);
     city.production += units * energy;
     city.stock[key] += units;

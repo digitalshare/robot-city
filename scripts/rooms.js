@@ -81,7 +81,7 @@ function advance(city) {
   }
 }
 
-export function attachRooms(server, filename, interval = 1000) {
+export function attachRooms(server, filename, interval = 1000, clock = Date.now) {
   const db = new DatabaseSync(filename);
   db.exec('CREATE TABLE IF NOT EXISTS rooms (code TEXT PRIMARY KEY, state TEXT NOT NULL)');
   const insert = db.prepare('INSERT INTO rooms VALUES (?, ?)');
@@ -89,7 +89,8 @@ export function attachRooms(server, filename, interval = 1000) {
   const update = db.prepare('UPDATE rooms SET state = ? WHERE code = ? AND state = ?');
   const ws = new WebSocketServer({ noServer: true, maxPayload: 2048 });
   const rooms = new Map();
-  const exchange = setupExchange(db, rooms, read, update, broadcast);
+  const exchange = setupExchange(db, rooms, read, update, broadcast, clock);
+  exchange.unload();
 
   function positions(room) {
     const avatars = Array.from(room.avatars.values(), ({ name, color, x, z, yaw, speed, drive }) =>
@@ -138,7 +139,7 @@ export function attachRooms(server, filename, interval = 1000) {
   function broadcast(room) {
     const { region, firms, ...city } = room.city;
     const roles = Object.fromEntries([...room.players].map(([peer, name]) => [name, peer.role]));
-    const payload = JSON.stringify({ code: room.code, tradeId: room.tradeId, seed: room.seed, players: [...room.players.values()], roles, city });
+    const payload = JSON.stringify({ code: room.code, tradeId: room.tradeId, serverTime: clock(), seed: room.seed, players: [...room.players.values()], roles, city });
     for (const client of room.players.keys()) {
       if (client.readyState === WebSocket.OPEN) client.send(payload);
     }
@@ -245,6 +246,7 @@ export function attachRooms(server, filename, interval = 1000) {
     }
   }, 15000);
   const timer = setInterval(() => {
+    exchange.unload();
     for (const room of rooms.values()) {
       try { commit(room); }
       catch { for (const client of room.players.keys()) client.close(1011, 'Storage unavailable'); }

@@ -28,3 +28,12 @@ export const goods = {
   },
 };
 export const powerCapacity = 120;
+
+// Accepted sea freight occupies warehouse space before it becomes usable stock.
+export function stockLimit(city, key) {
+  let limit = goods[key].capacity;
+  for (const { shipment } of city.links ?? []) {
+    if (shipment?.incoming && shipment.key === key) limit -= shipment.quantity;
+  }
+  return limit;
+}

@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 24
+# Robot City handoff after Milestone 25
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–24 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–25 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -132,3 +132,11 @@ scripts/room-exchange.js registers independent public trade IDs in the trade_ids
 Both snapshots are cloned and conditionally written in one SQLite transaction before updating memory and broadcasting. Offline partner snapshots can change without advancing their clock. A sale checks current inventory, capacity and credits when accepted. Aid checks the original incident site and deadline and adds 30 seconds once. Expired requests can be dismissed by either partner.
 
 All 129 Node tests passed. scripts/rooms.test.mjs includes restart recovery, rejection of duplicate purchases, cross-room isolation, aid and a forced failure on the second database write followed by a successful retry. The production build passed with the existing chunk size warning. Two Chromium clients verified a sale across reload and an emergency extension. The full screenshot suite was not run.
+
+## Milestone 25 — Regional transportation and logistics
+
+src/room-freight.js defines the east and west timetables. src/room-partners.js shows terms, countdowns and tracking. src/room-ships.js renders the local leg of each voyage on the appropriate coast. The seller and buyer share a schedule and shipment ID. Each map has its own berth assignments. Instant delivery remains available and older offers retain their original behavior.
+
+scripts/room-exchange.js commits payment, loading, both manifests and a sailings row together. src/town/goods.js subtracts inbound reservations from usable warehouse capacity for purchases and production. The server checks real-time deadlines on startup and each tick independently of occupancy. Unloading credits buyer inventory, updates both snapshots and deletes the sailing in one SQLite transaction. Keep the entire database across deployments.
+
+All 132 Node tests and the production build passed with the existing chunk size warning. Run node --test scripts/room-freight.test.mjs scripts/rooms.test.mjs for scheduling, capacity, settlement and restart coverage. Two Chromium clients verified the east route, reload, 3D tracking, automatic camera return and both arrival logs. The west route was tested in Node. The full screenshot suite was not run.

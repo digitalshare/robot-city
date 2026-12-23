@@ -9,9 +9,9 @@ import { tmpdir } from 'node:os';
 import WebSocket from 'ws';
 import { attachRooms } from './rooms.js';
 
-async function start(t, file = ':memory:', interval = 60000) {
+async function start(t, file = ':memory:', interval = 60000, clock = Date.now) {
   const server = createServer();
-  attachRooms(server, file, interval);
+  attachRooms(server, file, interval, clock);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const host = '127.0.0.1:' + server.address().port;
@@ -590,4 +590,54 @@ test('failed second write rolls back both treasuries and allows retry', async t 
     db.close();
     await server.close();
   }
+});
+
+test('scheduled freight reserves capacity and survives downtime with exactly one delivery', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file, 60000, () => 12000);
+  const { a, b } = await partners(first.connect);
+  a.send(exchange(b, 2, 'offer', { ...terms, route: 'invalid' }));
+  assert.match((await a.next()).error, /route/);
+  a.send(exchange(b, 2, 'offer', { key: 'medicine', quantity: 10, total: 55, route: 'west' }));
+  await a.next();
+  await b.next();
+  b.send(exchange(a, 3, 'accept', { route: 'east' }));
+  const buyer = (await b.next()).city;
+  const seller = (await a.next()).city;
+  const ship = buyer.links[0].shipment;
+  assert.equal(ship.depart, 30000);
+  assert.equal(ship.arrive, 65000);
+  assert.equal(ship.id, seller.links[0].shipment.id);
+  assert.equal(ship.incoming, true);
+  assert.equal(seller.links[0].shipment.incoming, false);
+  assert.equal(buyer.stock.medicine, 24);
+  assert.equal(seller.stock.medicine, 14);
+  assert.equal(buyer.credits, 545);
+  assert.equal(seller.credits, 655);
+  b.send({ ...buy, quantity: 10, key: 'medicine', price: 20, revision: 4 });
+  assert.match((await b.next()).error, /storage/);
+  for (const action of ['end', 'accept', 'dismiss']) {
+    a.send(exchange(b, 4, action));
+    assert.match((await a.next()).error, /arrive/);
+  }
+  await first.close();
+  const second = await start(t, file, 60000, () => 64999);
+  assert.deepEqual((await second.connect('Bo', b.initial.code)).initial.city, buyer);
+  await second.close();
+  const third = await start(t, file, 60000, () => 65000);
+  const delivered = (await third.connect('Bo', b.initial.code)).initial.city;
+  const unloaded = (await third.connect('Ada', a.initial.code)).initial.city;
+  assert.equal(delivered.stock.medicine, 34);
+  assert.equal(delivered.credits, 545);
+  assert.equal(unloaded.stock.medicine, 14);
+  assert.equal(unloaded.credits, 655);
+  assert.equal(delivered.links[0].shipment, undefined);
+  assert.equal(unloaded.links[0].shipment, undefined);
+  assert.match(delivered.ledger[0].label, /Unloaded/);
+  await third.close();
+  const fourth = await start(t, file, 60000, () => 100000);
+  assert.deepEqual((await fourth.connect('Bo', b.initial.code)).initial.city, delivered);
+  await fourth.close();
 });

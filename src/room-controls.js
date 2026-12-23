@@ -1,3 +1,5 @@
+import { voyage, routes } from './room-freight.js';
+let freight = [], serverTime, tracking;
 const el = id => document.getElementById(id);
 const keys = new Set();
 let name, seed, view, onMove, jobs, incident, locals, blocks, transmit, driving, pulse, generation = 0;
@@ -19,7 +21,7 @@ function stop() {
 }
 
 function key(event) {
-  if (!view || event.target.matches('input,select,textarea') ||
+  if (!view || tracking || event.target.matches('input,select,textarea') ||
       !/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(event.code)) return;
   event.preventDefault();
   if (event.repeat) return;
@@ -59,7 +61,41 @@ el('camera').onclick = () => {
   if (view) el('camera').textContent = view.toggle() ? 'Follow' : 'Overhead';
 };
 
+function follow(id) {
+  tracking = id;
+  view?.track(id);
+  el('ship-camera').hidden = !id;
+  el('street-controls').hidden = !!id;
+  if (id) stop();
+}
+el('back-to-city').onclick = () => follow(null);
+
+export function syncFreight(links, now) {
+  freight = (links ?? []).flatMap(l => l.shipment ? [l.shipment] : []);
+  serverTime = now;
+  view?.freight(freight, now);
+  updateTracking();
+}
+
+function updateTracking() {
+  if (tracking) {
+    const ship = freight.find(s => s.id === tracking);
+    if (!ship) return follow(null);
+    const route = routes.find(r => r.key === ship.route);
+    el('ship-info').textContent = route.name + ' · ' + voyage(ship, serverTime).status;
+  }
+}
+
+export async function watchShip(id) {
+  if (!view) await el('streets').onclick();
+  if (!view || !freight.some(s => s.id === id)) return;
+  follow(id);
+  updateTracking();
+  el('street-bar').scrollIntoView({ block: 'start' });
+}
+
 function exit() {
+  follow(null);
   generation++;
   onMove?.(null);
   if (view) {
@@ -86,6 +122,7 @@ el('streets').onclick = async () => {
     if (generation !== attempt) return;
     el('street').hidden = false;
     view = createWorld(seed, name);
+    view.freight(freight, serverTime);
     view.build(jobs);
     view.alert(incident);
     view.residents(locals, blocks);
