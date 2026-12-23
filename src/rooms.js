@@ -1,3 +1,4 @@
+import { setupPartners } from './room-partners.js';
 import { setupHall } from './room-hall.js';
 import { apartments, arrivalPeriod, housingPlan, housingError, minimumApproval, population,
   conditions, satisfaction, profileOf, citizens, dayLength, dayOf, greetingError, location as citizenPoint } from './room-citizens.js';
@@ -20,11 +21,13 @@ function rememberSession(value) {
 }
 const orders = {}, projects = {};
 const renderHall = setupHall(send);
+const renderPartners = setupPartners(send);
 
 function send(action) {
   if (socket?.readyState !== WebSocket.OPEN) return;
   text('feedback', '');
   text('hall-error', '');
+  text('exchange-status', '');
   text('crew-feedback', '');
   text('greeting', '');
   socket.send(JSON.stringify({ ...action, revision: city?.revision }));
@@ -175,8 +178,8 @@ function renderRescue() {
     return;
   }
   text('call-result', '');
-  text('call-info', details + '. Two different players must respond within ' + radius + ' m of the beacon.');
-  el('remaining').max = duration;
+  text('call-info', (event.aided ? 'Partner team arrived · +30s. ' : '') + details + '. Two different players must respond within ' + radius + ' m of the beacon.');
+  el('remaining').max = duration + (event.aided ? 30 : 0);
   el('remaining').value = event.due - city.elapsed;
   text('tasks', call.tasks.map((t, i) => (i === 0 && event.first ? '✓ ' + event.first : t.role) +
     ' · ' + t.action + ' · ' + t.units + ' ' + goods[t.key].label.toLowerCase()).join('\n'));
@@ -271,6 +274,7 @@ form.onsubmit = event => {
   el('enter').disabled = true;
   text('feedback', '');
   text('hall-error', '');
+  text('exchange-status', '');
   text('crew-feedback', '');
   text('greeting', '');
   text('connection', 'Connecting…');
@@ -283,6 +287,7 @@ form.onsubmit = event => {
     if (msg.error) {
       text('feedback', msg.error);
       if (city) text('hall-error', msg.error);
+      if (city) text('exchange-status', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
       if (!city) socket.close(1000);
@@ -298,6 +303,7 @@ form.onsubmit = event => {
     }
     city = msg.city;
     syncWorld(city.sites, city.incident, city.citizens, city.housing);
+    renderPartners(city, msg.tradeId);
     renderHall(city, name, msg.code);
     renderHousing();
     el('role').value = msg.roles[name];

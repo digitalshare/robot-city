@@ -1,0 +1,112 @@
+import { goods } from './town/goods.js';
+
+const el = id => document.getElementById(id);
+function node(tag, text) {
+  const item = document.createElement(tag);
+  if (text) item.textContent = text;
+  return item;
+}
+
+function partnerCard(link, id, send) {
+  const { peer, status, order } = link;
+  const card = node('div');
+  card.className = 'partner';
+  const heading = node('div');
+  heading.className = 'row';
+  heading.append(node('strong', peer));
+  card.append(heading);
+  const act = (action, terms) => send({ type: 'exchange', peer, action, ...terms });
+  function button(parent, label, action) {
+    const control = node('button', label);
+    control.onclick = () => act(action);
+    parent.append(control);
+    return control;
+  }
+  if (status !== 'active') {
+    heading.append(node('span', status === 'sent' ? 'Awaiting approval' : 'Partnership invitation'));
+    if (status === 'received') button(heading, 'Sign agreement', 'sign').className = 'primary';
+    button(heading, status === 'received' ? 'Decline' : 'Withdraw', 'end');
+    return card;
+  }
+  heading.append(node('span', 'Agreement active'));
+  if (order) {
+    const incoming = order.from !== id;
+    const aid = order.kind === 'aid';
+    const terms = aid ? order.title + ' · 2 medical kits for 30 extra seconds' :
+      order.quantity + ' × ' + goods[order.key].label + ' · ' + order.total + ' cr total';
+    const action = aid ? 'Aid request' : incoming ? 'Import offer' : 'Export offer';
+    card.append(node('p', action + ' · ' + terms));
+    if (incoming) button(card, aid ? 'Send rescue team' : 'Accept purchase', 'accept').className = 'primary';
+    else card.append(node('span', 'Awaiting partner '));
+    button(card, incoming ? 'Dismiss' : 'Withdraw', 'dismiss');
+    return card;
+  }
+  const form = node('form');
+  const item = node('select'), quantity = node('select'), total = node('input');
+  for (const [key, g] of Object.entries(goods)) item.add(new Option(g.label, key));
+  for (const n of [1, 5, 10]) quantity.add(new Option(n, n));
+  Object.assign(total, { type: 'number', min: 1, max: 500, required: true, value: 8 });
+  for (const [title, control] of [['Export', item], ['Units', quantity], ['Total credits', total]]) {
+    const label = node('label', title);
+    label.append(control);
+    form.append(label);
+  }
+  form.append(node('button', 'Offer sale'));
+  form.onsubmit = event => {
+    event.preventDefault();
+    act('offer', { key: item.value, quantity: Number(quantity.value), total: total.valueAsNumber });
+  };
+  card.append(form, node('p', 'Stock and credits move only when the buyer accepts.'));
+  button(card, 'Request emergency aid', 'aid').className = 'request-aid';
+  button(card, 'End agreement', 'end');
+  return card;
+}
+
+export function setupPartners(send) {
+  let previous;
+  const cards = new Map();
+  el('invite-city').onsubmit = event => {
+    event.preventDefault();
+    send({ type: 'exchange', peer: el('peer-id').value.trim().toUpperCase(), action: 'invite' });
+  };
+  el('copy-id').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(el('trade-id').textContent);
+      el('exchange-status').textContent = 'Trade ID copied.';
+    } catch {
+      el('exchange-status').textContent = 'Select the trade ID above to copy it.';
+    }
+  };
+  return (city, id) => {
+    if (previous !== id) {
+      previous = id;
+      cards.clear();
+      el('partnerships').replaceChildren();
+      el('peer-id').value = '';
+      el('trade-id').textContent = id;
+    }
+    const links = city.links ?? [];
+    for (const [peer, card] of cards) {
+      if (!links.some(link => link.peer === peer)) {
+        card.remove();
+        cards.delete(peer);
+      }
+    }
+    const requested = links.some(l => l.order?.kind === 'aid' && l.order.from === id && l.order.due === city.incident?.due);
+    for (const link of links) {
+      // Keep unfinished form edits intact during economy ticks and unrelated trades.
+      const key = JSON.stringify(link);
+      let card = cards.get(link.peer);
+      if (card?.dataset.state !== key) {
+        const next = partnerCard(link, id, send);
+        next.dataset.state = key;
+        if (card) card.replaceWith(next);
+        else el('partnerships').append(next);
+        cards.set(link.peer, next);
+        card = next;
+      }
+      const aid = card.querySelector('.request-aid');
+      if (aid) aid.disabled = !city.incident || city.incident.aided || requested;
+    }
+  };
+}

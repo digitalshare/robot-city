@@ -51,6 +51,17 @@
           <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
         </section>
       </div>
+      <section id="exchange">
+        <div class="row"><small>INTERCITY COOPERATION</small><div>Trade ID <strong id="trade-id"></strong> <button id="copy-id">Copy ID</button></div></div>
+        <h2>Trading partners</h2>
+        <p>Share your trade ID with another city on this server. Keep your room code private.</p>
+        <form id="invite-city">
+          <input id="peer-id" aria-label="Partner trade ID" placeholder="TC-…" maxlength="15" autocomplete="off" required>
+          <button>Invite city</button>
+        </form>
+        <div id="partnerships"></div>
+        <div id="exchange-status" role="status"></div>
+      </section>
       <section id="hall">
         <div class="row"><small>CITY HALL</small><strong id="mayor"></strong></div>
         <div class="row"><h2>Shared budget</h2><button id="elect">Open election</button></div>

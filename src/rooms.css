@@ -91,3 +91,13 @@ li { color:#edf8ff }
 #options button { max-width:100%; overflow-wrap:anywhere; }
 #result:not(:empty) { margin-top:12px; color:#87efda; }
 #hall-error { color:#ffce83; }
+#exchange { margin-top:14px; background:linear-gradient(120deg,#12384a,#12263c); }
+#trade-id,#exchange-status { color:#83edd3; }
+#exchange form { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin:12px 0; }
+#invite-city input { flex:1; min-width:160px; max-width:260px; }
+.partner { padding:14px 0 4px; border-top:1px solid #345974; }
+.partner .row { justify-content:flex-start; margin-bottom:10px; }
+.partner label { display:grid; gap:6px; font-size:14px; color:#b6d1df; }
+.partner input { max-width:110px; margin:0; }
+.partner > button { margin:4px 8px 4px 0; }
+#exchange-status:not(:empty) { margin-top:12px; }

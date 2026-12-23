@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 23
+# Robot City handoff after Milestone 24
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–23 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–24 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -124,3 +124,11 @@ src/room-hall.js renders the room dashboard using src/room-government.js for for
 Display names are self-selected. The mayor's budget permission is a game mechanic for trusted rooms. This does not authenticate returning officeholders or prevent one person from joining under multiple names. See DRIVE.md for rules and thresholds.
 
 All 125 Node tests passed, including simultaneous voting, restart recovery, citizen rejection and reserve protection. The production build passed with the existing large chunk warning. Two Chromium clients elected a mayor, approved a budget and verified the first collection after reload. The full screenshot suite was not run.
+
+## Milestone 24 — Intercity cooperation and trade
+
+scripts/room-exchange.js registers independent public trade IDs in the trade_ids table on first join. Preserve the entire SQLite database when migrating. A city's links store peer trade IDs, agreement state and pending terms. src/room-partners.js renders invitations, sales, partner aid and withdrawals. The feature works across rooms on one server. It does not connect separate deployments.
+
+Both snapshots are cloned and conditionally written in one SQLite transaction before updating memory and broadcasting. Offline partner snapshots can change without advancing their clock. A sale checks current inventory, capacity and credits when accepted. Aid checks the original incident site and deadline and adds 30 seconds once. Expired requests can be dismissed by either partner.
+
+All 129 Node tests passed. scripts/rooms.test.mjs includes restart recovery, rejection of duplicate purchases, cross-room isolation, aid and a forced failure on the second database write followed by a successful retry. The production build passed with the existing chunk size warning. Two Chromium clients verified a sale across reload and an emergency extension. The full screenshot suite was not run.

@@ -1,3 +1,4 @@
+import { setupExchange } from './room-exchange.js';
 import { govern, tickGovernment } from './room-government.js';
 import { assign, buildHousing, tickHousing } from './room-housing.js';
 import { initCitizens, greet, tickCitizens } from './room-citizens.js';
@@ -88,6 +89,7 @@ export function attachRooms(server, filename, interval = 1000) {
   const update = db.prepare('UPDATE rooms SET state = ? WHERE code = ? AND state = ?');
   const ws = new WebSocketServer({ noServer: true, maxPayload: 2048 });
   const rooms = new Map();
+  const exchange = setupExchange(db, rooms, read, update, broadcast);
 
   function positions(room) {
     const avatars = Array.from(room.avatars.values(), ({ name, color, x, z, yaw, speed, drive }) =>
@@ -101,6 +103,7 @@ export function attachRooms(server, filename, interval = 1000) {
   function interact(room, client, msg) {
     const name = room.players.get(client);
     const now = Date.now();
+    if (msg.type === 'exchange') return exchange.handle(room, name, msg);
     if (msg.type === 'role') {
       if (!roles.includes(msg.role)) return 'Unknown role.';
       client.role = msg.role;
@@ -135,7 +138,7 @@ export function attachRooms(server, filename, interval = 1000) {
   function broadcast(room) {
     const { region, firms, ...city } = room.city;
     const roles = Object.fromEntries([...room.players].map(([peer, name]) => [name, peer.role]));
-    const payload = JSON.stringify({ code: room.code, seed: room.seed, players: [...room.players.values()], roles, city });
+    const payload = JSON.stringify({ code: room.code, tradeId: room.tradeId, seed: room.seed, players: [...room.players.values()], roles, city });
     for (const client of room.players.keys()) {
       if (client.readyState === WebSocket.OPEN) client.send(payload);
     }
@@ -187,7 +190,7 @@ export function attachRooms(server, filename, interval = 1000) {
     if (!room) {
       const row = read.get(code);
       if (!row) return 'Room not found.';
-      room = { code, seed: parseInt(code.slice(0, 8), 16), avatars: new Map(), chat: [], players: new Map(), saved: row.state, city: JSON.parse(row.state) };
+      room = { code, tradeId: exchange.identify(code), seed: parseInt(code.slice(0, 8), 16), avatars: new Map(), chat: [], players: new Map(), saved: row.state, city: JSON.parse(row.state) };
       initCitizens(room.city);
       rooms.set(code, room);
     }

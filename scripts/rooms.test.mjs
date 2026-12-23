@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -451,4 +452,142 @@ test('simultaneous mayor votes and a partially voted budget persist across resta
   assert.equal(paid.credits, 591);
   assert.equal(paid.government.statement.spent, 15);
   await second.close();
+});
+
+function exchange(peer, revision, action, terms = {}) {
+  return { type: 'exchange', peer: peer.initial.tradeId, revision, action, ...terms };
+}
+
+async function partners(connect) {
+  const a = await connect('Ada');
+  const b = await connect('Bo');
+  a.send(exchange(b, 0, 'invite'));
+  const invitation = await b.next();
+  assert.equal(invitation.city.links[0].status, 'received');
+  assert.ok(!JSON.stringify(invitation).includes(a.initial.code));
+  assert.ok(!JSON.stringify(await a.next()).includes(b.initial.code));
+  a.send(exchange(b, 1, 'sign'));
+  assert.match((await a.next()).error, /agree/);
+  b.send(exchange(a, 1, 'sign'));
+  for (const client of [a, b]) assert.equal((await client.next()).city.links[0].status, 'active');
+  return { a, b };
+}
+
+const terms = { key: 'parts', quantity: 5, total: 55 };
+
+test('intercity sale survives restart and settles once with an offline seller', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const { a, b } = await partners(first.connect);
+  const outsider = await first.connect('Cal');
+  outsider.send(exchange(a, 0, 'accept'));
+  assert.match((await outsider.next()).error, /partnership/);
+  a.send(exchange(b, 2, 'offer', terms));
+  assert.equal((await b.next()).city.links[0].order.total, 55);
+  assert.equal((await a.next()).city.stock.parts, 32);
+  a.send(exchange(b, 3, 'accept'));
+  assert.match((await a.next()).error, /incoming/);
+  await first.close();
+
+  const second = await start(t, file);
+  const buyer = await second.connect('Bo', b.initial.code);
+  assert.equal(buyer.initial.tradeId, b.initial.tradeId);
+  buyer.send(exchange(a, 3, 'accept', { total: 1, quantity: 10 }));
+  buyer.send(exchange(a, 3, 'accept'));
+  const paid = (await buyer.next()).city;
+  assert.match((await buyer.next()).error, /changed/);
+  assert.equal(paid.credits, 545);
+  assert.equal(paid.stock.parts, 37);
+  const seller = await second.connect('Ada', a.initial.code);
+  assert.equal(seller.initial.tradeId, a.initial.tradeId);
+  assert.equal(seller.initial.city.credits, 655);
+  assert.equal(seller.initial.city.stock.parts, 27);
+  assert.equal(seller.initial.city.links[0].order, undefined);
+  buyer.send(exchange(a, 4, 'end'));
+  for (const c of [buyer, seller]) assert.deepEqual((await c.next()).city.links, []);
+  await second.close();
+});
+
+test('intercity trade validates prices, IDs, capacity and funds at acceptance', async t => {
+  const { connect } = await start(t);
+  const { a, b } = await partners(connect);
+  for (const peer of [a.initial.tradeId, b.initial.code]) {
+    a.send(exchange(b, 2, 'invite', { peer }));
+    assert.match((await a.next()).error, /trade ID/);
+  }
+  for (const patch of [{ quantity: -1 }, { key: '__proto__' }, { total: 1.1 }, { total: 501 }]) {
+    a.send(exchange(b, 2, 'offer', { ...terms, ...patch }));
+    assert.match((await a.next()).error, /terms/);
+  }
+  a.send(exchange(b, 2, 'offer', { key: 'medicine', quantity: 10, total: 500 }));
+  await a.next();
+  await b.next();
+  b.send({ ...buy, revision: 3, key: 'medicine', price: 20, quantity: 10 });
+  await b.next();
+  b.send(exchange(a, 4, 'accept'));
+  assert.match((await b.next()).error, /storage/);
+  b.send(exchange(a, 4, 'dismiss'));
+  await a.next();
+  await b.next();
+  a.send(exchange(b, 4, 'offer', { ...terms, total: 500 }));
+  await a.next();
+  await b.next();
+  b.send(exchange(a, 6, 'accept'));
+  assert.match((await b.next()).error, /credits/);
+});
+
+test('partner aid costs two kits and extends only the current rescue once', async t => {
+  const { connect } = await start(t);
+  const { a, b } = await partners(connect);
+  a.send(exchange(b, 2, 'aid'));
+  assert.match((await a.next()).error, /active emergency/);
+  a.send({ type: 'role', role: 'Dispatcher' });
+  await a.next();
+  a.send({ type: 'dispatch', site: 'factory', revision: 2 });
+  const before = (await a.next()).city.incident;
+  a.send(exchange(b, 3, 'aid'));
+  await a.next();
+  const request = await b.next();
+  assert.equal(request.city.links[0].order.title, 'Factory fire');
+  b.send(exchange(a, 3, 'accept'));
+  assert.equal((await b.next()).city.stock.medicine, 22);
+  const after = (await a.next()).city.incident;
+  assert.equal(after.due, before.due + 30);
+  assert.equal(after.first, null);
+  a.send(exchange(b, 5, 'aid'));
+  assert.match((await a.next()).error, /outside help/);
+});
+
+test('failed second write rolls back both treasuries and allows retry', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const server = await start(t, file);
+  const { a, b } = await partners(server.connect);
+  a.send(exchange(b, 2, 'offer', terms));
+  await a.next();
+  await b.next();
+  const db = new DatabaseSync(file);
+  try {
+    db.exec(`CREATE TRIGGER refuse_sale BEFORE UPDATE ON rooms
+      WHEN json_extract(NEW.state, '$.credits') = 655
+      BEGIN SELECT RAISE(ABORT, 'test failure'); END`);
+    b.send(exchange(a, 3, 'accept'));
+    assert.ok((await b.next()).error);
+    for (const { state } of db.prepare('SELECT state FROM rooms').all()) {
+      const snapshot = JSON.parse(state);
+      assert.equal(snapshot.credits, 600);
+      assert.equal(snapshot.stock.parts, 32);
+      assert.equal(snapshot.revision, 3);
+    }
+    db.exec('DROP TRIGGER refuse_sale');
+    b.send(exchange(a, 3, 'accept'));
+    assert.equal((await b.next()).city.credits, 545);
+    assert.equal((await a.next()).city.credits, 655);
+  } finally {
+    db.close();
+    await server.close();
+  }
 });
