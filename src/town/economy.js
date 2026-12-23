@@ -1,3 +1,4 @@
+import { sites } from '../room-sites.js';
 import { knows, newResearch, restoreResearch } from './research.js';
 import { restoreIncident, scenarios } from './emergencies.js';
 // All balances are whole credits. Energy is measured in kWh and advances on
@@ -168,6 +169,7 @@ export function tickEconomy(dt, city = economy) {
 }
 
 export function productionLimit(city, key) {
+  if (city.sites && sites.some(s => s.output === key && city.sites[s.id]?.engineer)) return 2;
   if (key === 'parts') return 1 + Number(city.upgrades.includes('factory')) + Number(knows(city, 'replication'));
   if (key === 'supplies' && knows(city, 'automation')) return 2;
   return 1;

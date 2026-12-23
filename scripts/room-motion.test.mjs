@@ -46,3 +46,10 @@ test('driving has a speed limit, stops after input loss and cannot cross another
   assert.equal(p.z, b.z + 2);
   assert.equal(p.speed, 0);
 });
+
+test('south pier construction lots block entry while the approach remains open', () => {
+  const inside = roomTerrain(123);
+  assert.ok(!inside(-10, 70));
+  assert.ok(!inside(10, 70));
+  assert.ok(inside(0, 70));
+});

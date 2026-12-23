@@ -1,6 +1,6 @@
 const el = id => document.getElementById(id);
 const keys = new Set();
-let name, seed, view, transmit, driving, pulse, generation = 0;
+let name, seed, view, onMove, jobs, transmit, driving, pulse, generation = 0;
 
 function controls() {
   if (!view) return;
@@ -61,6 +61,7 @@ el('camera').onclick = () => {
 
 function exit() {
   generation++;
+  onMove?.(null);
   if (view) {
     view.destroy();
     view = null;
@@ -85,6 +86,7 @@ el('streets').onclick = async () => {
     if (generation !== attempt) return;
     el('street').hidden = false;
     view = createWorld(seed, name);
+    view.build(jobs);
     driving = false;
     showMode();
     el('camera').textContent = 'Overhead';
@@ -117,7 +119,12 @@ function message(line) {
   log.scrollTop = log.scrollHeight;
 }
 
-export function openSession(player, worldSeed, send) {
+export function syncSites(state) {
+  jobs = state;
+  view?.build(jobs);
+}
+export function openSession(player, worldSeed, send, move) {
+  onMove = move;
   name = player;
   seed = worldSeed;
   transmit = send;
@@ -134,6 +141,7 @@ export function receive(msg) {
   if (msg.type === 'positions' && view) {
     view.update(msg.avatars);
     const me = msg.avatars.find(p => p.name === name);
+    onMove(me);
     if (me) el('street-status').textContent = msg.avatars.length + ' on the streets · ' +
       (me.drive ? 'Driving' : 'Robot') + ' · ' + Math.round(Math.abs(me.speed) * 3.6) + ' km/h';
   }

@@ -1,3 +1,5 @@
+import { sites } from './room-sites.js';
+import { construction } from './room-buildings.js';
 import * as THREE from 'three';
 import { buildTerrain } from './town/terrain.js';
 import { buildRoads, buildSectorRoads } from './town/roads.js';
@@ -18,6 +20,7 @@ function populate(scene, seed) {
   buildTerrain(scene);
   buildRoads(scene);
   buildBuildings(scene);
+  world.buildings.push(...sites);
   buildVegetation(scene);
   const coast = initFrontierView(scene);
   const islands = generateIslands(seed);
@@ -87,6 +90,7 @@ export function createWorld(seed, name) {
     scene.add(group);
     const badge = document.createElement('span');
     badge.textContent = p.name + (p.name === name ? ' · You' : '');
+    if (p.name === name) badge.style.marginTop = 'var(--self-offset, 0px)';
     badge.style.borderColor = p.color;
     document.getElementById('badges').append(badge);
     actors.set(p.name, { group, robot, vehicle, badge });
@@ -147,9 +151,15 @@ export function createWorld(seed, name) {
   renderer.setAnimationLoop(render);
   return {
     update,
-    toggle() { return overhead = !overhead; },
+    build: construction(scene),
+    toggle() {
+      overhead = !overhead;
+      viewport.style.setProperty('--self-offset', overhead ? '-28px' : '0px');
+      return overhead;
+    },
     destroy() {
       renderer.setAnimationLoop(null);
+      viewport.style.removeProperty('--self-offset');
       resize.disconnect();
       dispose(scene);
       renderer.dispose();

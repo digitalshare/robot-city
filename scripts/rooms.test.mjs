@@ -163,3 +163,118 @@ test('chat uses the joined identity, rejects invalid messages and replays only i
   other.send(buy);
   assert.equal((await other.next()).city.revision, 1);
 });
+
+async function crew(client, role) {
+  client.send({ type: 'role', role });
+  await client.next(m => m.roles);
+  client.send({ type: 'enter' });
+  await client.next(m => m.avatars);
+}
+
+test('site delivery races spend once and require a different engineer after restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const { code } = a.initial;
+  await crew(a, 'Dispatcher');
+  const b = await first.connect('Bo', code);
+  await crew(b, 'Dispatcher');
+  const delivery = { type: 'mission', key: 'depot', revision: 0 };
+  a.send(delivery);
+  b.send(delivery);
+  const paid = await a.next(m => m.city?.revision === 1);
+  assert.deepEqual((await b.next(m => m.city?.revision === 1)).city, paid.city);
+  const { dispatcher } = paid.city.sites.depot;
+  const loser = dispatcher === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  assert.equal(paid.city.stock.supplies, 40);
+  assert.equal(paid.city.stock.parts, 28);
+  await first.close();
+
+  const second = await start(t, file);
+  const same = await second.connect(dispatcher.toLowerCase(), code);
+  assert.deepEqual(same.initial.city, paid.city);
+  assert.equal(same.initial.roles[dispatcher.toLowerCase()], 'Resident');
+  await crew(same, 'Engineer');
+  const build = { ...delivery, revision: 1 };
+  same.send(build);
+  assert.match((await same.next()).error, /another player/);
+  const engineer = await second.connect('Cal', code);
+  await crew(engineer, 'Engineer');
+  engineer.send(build);
+  const done = await engineer.next();
+  assert.deepEqual(done.city.sites.depot, { dispatcher, engineer: 'Cal' });
+  assert.deepEqual(done.city.stock, paid.city.stock);
+  assert.equal(done.city.ledger[0].actor, 'Cal');
+  engineer.send({ ...build, revision: 2 });
+  assert.match((await engineer.next()).error, /open/);
+  await second.close();
+
+  const third = await start(t, file, 25);
+  const c = await third.connect('Dee', code);
+  assert.deepEqual(c.initial.city, done.city);
+  const tick = await c.next(m => m.city?.elapsed === 10);
+  assert.equal(tick.city.stock.supplies, 42);
+  assert.equal(tick.city.stock.medicine, 25);
+  await third.close();
+});
+
+test('missions check actual role, presence and distance before spending', async t => {
+  const { connect } = await start(t);
+  const a = await connect('Ada');
+  const mission = { type: 'mission', key: 'clinic', revision: 0, role: 'Dispatcher', x: 10, z: 70 };
+  a.send(mission);
+  assert.match((await a.next()).error, /Dispatcher/);
+  a.send({ type: 'role', role: 'Superuser' });
+  assert.match((await a.next()).error, /Unknown/);
+  a.send({ type: 'role', role: 'Dispatcher' });
+  await a.next();
+  a.send(mission);
+  assert.match((await a.next()).error, /Enter/);
+  a.send({ type: 'enter' });
+  await a.next();
+  const drive = { type: 'input', throttle: 1, turn: 0, drive: true };
+  a.send(drive);
+  const pulse = setInterval(() => a.send(drive), 200);
+  try {
+    await a.next(m => m.avatars?.[0].z < 59);
+  } finally {
+    clearInterval(pulse);
+  }
+  a.send(mission);
+  assert.match((await a.next(m => m.error)).error, /15 m/);
+  a.send(buy);
+  assert.equal((await a.next(m => m.city)).city.stock.parts, 37);
+});
+
+test('clinic checks both stock levels and increases medical production only in its own city', async t => {
+  const { connect } = await start(t);
+  const a = await connect('Ada');
+  const b = await connect('Bo', a.initial.code);
+  await a.next();
+  await crew(a, 'Dispatcher');
+  await crew(b, 'Engineer');
+  const work = { type: 'mission', key: 'clinic' };
+  for (let revision = 0; revision < 3; revision++) {
+    a.send({ type: 'trade', key: 'parts', side: 'sell', price: 10, quantity: 10, revision });
+    await a.next(m => m.city?.revision === revision + 1);
+  }
+  a.send({ ...work, revision: 3 });
+  assert.match((await a.next()).error, /materials/);
+  a.send({ ...buy, revision: 3 });
+  await a.next();
+  a.send({ ...work, revision: 4 });
+  const delivery = await b.next(m => m.city?.revision === 5);
+  assert.equal(delivery.city.stock.parts, 1);
+  assert.equal(delivery.city.stock.supplies, 42);
+  b.send({ ...work, revision: 5 });
+  const done = await b.next();
+  assert.equal(done.city.sites.clinic.engineer, 'Bo');
+  const other = await connect('Ada');
+  assert.equal(other.initial.city.sites, undefined);
+  const { productionLimit } = await import('../src/town/economy.js');
+  assert.equal(productionLimit(done.city, 'medicine'), 2);
+  assert.equal(productionLimit(other.initial.city, 'medicine'), 1);
+});

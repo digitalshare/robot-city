@@ -1,3 +1,4 @@
+import { sites, missionError } from '../src/room-sites.js';
 import { roomTerrain, spawn, input, step } from './room-motion.js';
 import { randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -5,8 +6,26 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { newEconomy, trade, tickEconomy, importEnergy, record } from '../src/town/economy.js';
 import { plans } from '../src/town/plans.js';
 
-function command(city, action) {
+function command(city, action, name, role, player) {
   switch (action.type) {
+    case 'mission': {
+      const site = sites.find(s => s.id === action.key);
+      if (!site) return 'Unknown site.';
+      const error = missionError(city, site, role, name, player);
+      if (error) return error;
+      city.sites ??= {};
+      const job = city.sites[site.id];
+      if (!job) {
+        city.stock.supplies -= site.supplies;
+        city.stock.parts -= site.parts;
+        city.sites[site.id] = { dispatcher: name };
+        record('Delivered materials to ' + site.name, 0, city);
+      } else {
+        job.engineer = name;
+        record('Opened ' + site.name, 0, city);
+      }
+      return null;
+    }
     case 'trade':
       if (typeof action.key !== 'string' || ![1, 5, 10].includes(action.quantity) ||
           !Number.isSafeInteger(action.price)) return 'Invalid trade.';
@@ -67,7 +86,11 @@ export function attachRooms(server, filename, interval = 1000) {
   function interact(room, client, msg) {
     const name = room.players.get(client);
     const now = Date.now();
-    if (msg.type === 'chat') {
+    if (msg.type === 'role') {
+      if (!['Resident', 'Dispatcher', 'Engineer'].includes(msg.role)) return 'Unknown role.';
+      client.role = msg.role;
+      broadcast(room);
+    } else if (msg.type === 'chat') {
       const body = typeof msg.body === 'string' ? msg.body.trim() : '';
       if (!body || body.length > 240) return 'Messages must contain 1–240 characters.';
       if (now < client.chatAfter) return 'Wait a moment before sending again.';
@@ -91,23 +114,25 @@ export function attachRooms(server, filename, interval = 1000) {
       const error = input(player, msg, now);
       if (previous !== player.drive) positions(room);
       return error;
-    } else return commit(room, msg, name);
+    } else return commit(room, msg, client);
   }
 
   function broadcast(room) {
     const { region, firms, ...city } = room.city;
-    const payload = JSON.stringify({ code: room.code, seed: room.seed, players: [...room.players.values()], city });
+    const roles = Object.fromEntries([...room.players].map(([peer, name]) => [name, peer.role]));
+    const payload = JSON.stringify({ code: room.code, seed: room.seed, players: [...room.players.values()], roles, city });
     for (const client of room.players.keys()) {
       if (client.readyState === WebSocket.OPEN) client.send(payload);
     }
   }
 
   // A single synchronous compare-and-swap commits the entire change before any client sees it.
-  function commit(room, action, name) {
+  function commit(room, action, client) {
     const city = structuredClone(room.city);
     if (action) {
       if (action.revision !== city.revision) return 'City changed. Review the latest figures and retry.';
-      const error = command(city, action);
+      const name = room.players.get(client);
+      const error = command(city, action, name, client.role, room.avatars.get(client));
       if (error) return error;
       city.ledger[0].actor = name;
       city.revision++;
@@ -147,6 +172,7 @@ export function attachRooms(server, filename, interval = 1000) {
     if (room.players.size >= 12) return 'Room full.';
     if ([...room.players.values()].some(n => n.toLowerCase() === name.toLowerCase()))
       return 'That name is already online.';
+    client.role = 'Resident';
     client.room = room;
     room.players.set(client, name);
     broadcast(room);

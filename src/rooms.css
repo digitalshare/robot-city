@@ -21,7 +21,8 @@ button { font-weight:600; font-size:14px; cursor:pointer }
 button:enabled:hover { filter:brightness(1.25) }
 button:disabled { cursor:default; opacity:.55 }
 .primary { background:#68e6c3; color:#082437; padding:13px }
-#feedback { color:#ffce83; min-height:25px; text-align:center }
+#crew-feedback,#feedback { color:#ffce83; text-align:center }
+#feedback { min-height:25px; text-align:center }
 .layout,.stats { display:grid; gap:14px; margin:14px 0; grid-template-columns:1.45fr 1fr }
 .stats { grid-template-columns:repeat(3,1fr) }
 .stats strong { display:block; font-size:clamp(16px,3vw,26px) }
@@ -58,3 +59,8 @@ li { color:#edf8ff }
   #street-layout:has(#street:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
   #street-controls button { padding: 7px; font-size: 13px; }
 }
+#crew { margin-top:14px; background:linear-gradient(120deg,#123b48,#10263d); }
+#crew select { margin-left:6px; }
+#crew .order span:last-child { color:#7fead4; }
+#crew .order button:enabled { background:#68e6c3; color:#082437; }
+#crew,#players { overflow-wrap:anywhere; }

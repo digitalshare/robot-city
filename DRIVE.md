@@ -191,6 +191,23 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Build together
+
+In **Build together**, choose **Dispatcher** or **Engineer**. Roles appear in the online list. Switch freely to coordinate with other players. Rejoining resets your role to **Resident**. Everyone retains access to the market and public works.
+
+Enter the 3D city and select **Overhead** to see both lots beside the south pier. The first two arrivals start in range. Each worker must be within 15 m of the site when acting. Check the distance beside the mission.
+
+1. The dispatcher selects **Deliver materials**. The room spends the listed stock once and a frame with crates appears.
+2. A different player selects **Assemble** as engineer. The building opens immediately for everyone. If the city changes before an order arrives, review the mission and retry.
+3. The completed building increases production while the city has power, storage space and active production.
+
+| Site | Materials | Benefit every 10 seconds |
+| --- | --- | --- |
+| West depot | 8 supplies and 4 parts | Up to 1 extra supply |
+| East clinic | 6 supplies and 6 parts | Up to 1 extra medical kit |
+
+Both missions can run alongside public works. Deliveries, completed buildings and contributor names persist across restarts. Roles coordinate gameplay. Anyone with the room code can choose a new name and role, so use trusted groups.
+
 ## Civilization research and skills
 
 In single-player, open **City Hall → Research**. Choose a branch and unlock its three technologies in order for 30, 60 and 100 research points. Discoveries take effect immediately. Research points are separate from credits, energy and inventory.

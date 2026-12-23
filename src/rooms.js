@@ -1,4 +1,5 @@
-import { openSession, closeSession, receive } from './room-controls.js';
+import { sites, missionError } from './room-sites.js';
+import { openSession, closeSession, receive, syncSites } from './room-controls.js';
 import { goods } from './town/goods.js';
 import { plans } from './town/plans.js';
 
@@ -18,6 +19,7 @@ const orders = {}, projects = {};
 function send(action) {
   if (socket?.readyState !== WebSocket.OPEN) return;
   text('feedback', '');
+  text('crew-feedback', '');
   socket.send(JSON.stringify({ ...action, revision: city?.revision }));
 }
 
@@ -49,6 +51,34 @@ for (const key of ['grid', 'factory']) {
   button.id = 'fund-' + key;
   button.onclick = () => send({ type: 'build', key });
   project.node.append(button);
+}
+
+let me, playerName;
+const missions = sites.map(site => {
+  const { node, detail } = row('missions', site.name);
+  const status = document.createElement('span');
+  detail.after(status);
+  const button = document.createElement('button');
+  button.id = 'work-' + site.id;
+  button.onclick = () => send({ type: 'mission', key: site.id });
+  node.append(button);
+  return { site, detail, status, button };
+});
+el('role').onchange = () => send({ type: 'role', role: el('role').value });
+
+function renderMissions(player) {
+  me = player;
+  for (const { site, detail, status, button } of missions) {
+    const job = city.sites?.[site.id];
+    const error = missionError(city, site, el('role').value, playerName, me);
+    const distance = me ? Math.ceil(Math.hypot(me.x - site.pos[0], me.z - site.pos[1])) + ' m · ' : '';
+    detail.textContent = distance + site.benefit;
+    status.textContent = !job ? '0/2 · Deliver ' + site.supplies + ' supplies and ' + site.parts + ' parts'
+      : !job.engineer ? '1/2 · Delivered by ' + job.dispatcher + ' · Ready for assembly'
+      : '2/2 · Opened by ' + job.dispatcher + ' and ' + job.engineer;
+    button.disabled = !!error;
+    button.textContent = error || (job ? 'Assemble' : 'Deliver materials');
+  }
 }
 
 function render() {
@@ -110,6 +140,7 @@ form.onsubmit = event => {
   const name = el('name').value.trim();
   el('enter').disabled = true;
   text('feedback', '');
+  text('crew-feedback', '');
   text('connection', 'Connecting…');
   const url = new URL('/__rooms', location.href);
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -119,24 +150,29 @@ form.onsubmit = event => {
     const msg = JSON.parse(event.data);
     if (msg.error) {
       text('feedback', msg.error);
+      if (city) text('crew-feedback', msg.error);
       if (!city) socket.close(1000);
       return;
     }
     if (msg.type) return receive(msg);
     if (!city) {
       rememberSession({ name, code: msg.code });
+      playerName = name;
       openSession(name, msg.seed, action => {
         if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(action));
-      });
+      }, renderMissions);
     }
     city = msg.city;
+    syncSites(city.sites);
+    el('role').value = msg.roles[name];
+    renderMissions(me);
     el('lobby').hidden = true;
     el('room').hidden = false;
     el('code').value = msg.code;
     el('code').oninput();
     text('connection', 'Connected as ' + name);
     text('invite', msg.code);
-    text('players', msg.players.length + ' online · ' + msg.players.join(', '));
+    text('players', msg.players.length + ' online · ' + msg.players.map(n => n + ' (' + msg.roles[n] + ')').join(', '));
     render();
   };
   socket.onclose = event => {

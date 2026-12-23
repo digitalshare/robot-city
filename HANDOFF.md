@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 18
+# Robot City handoff after Milestone 19
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–18 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–19 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -57,7 +57,7 @@ Run node --test scripts/region.test.mjs for seven regional tests. All 80 Node te
 
 Node 24 provides node:sqlite. Run npm ci after pulling the ws dependency. Vite dev and preview attach scripts/rooms.js at /__rooms through scripts/rooms-plugin.js. The second build entry is rooms.html. Serving dist alone supports single-player, but multiplayer requires the room server. Use one server per database. A reverse proxy must forward WebSocket upgrades and preserve the browser Host for the same-origin check.
 
-SQLite data lives outside the checkout at ../.robot-city-data/rooms.sqlite. The server needs a writable parent directory. Retain that directory across restarts and use persistent storage when redeploying. A room code grants full management access. There are no player accounts, role enforcement, quotas or public hosting protections. Keep this development server on a trusted network.
+SQLite data lives outside the checkout at ../.robot-city-data/rooms.sqlite. The server needs a writable parent directory. Retain that directory across restarts and use persistent storage when redeploying. A room code grants full management access. There are no player accounts, administrative access controls, quotas or public hosting protections. Keep this development server on a trusted network.
 
 The room server owns one economy per active room. It validates commands against the current revision and updates SQLite before broadcasting. It advances the economy once per second while occupied. Shared projects reuse src/town/plans.js. The browser keeps a tab-local rejoin hint and never uploads the single-player save.
 
@@ -84,3 +84,13 @@ The rooms page loads src/room-world.js on demand. Each room code determines a re
 src/room-controls.js sends steering inputs and renders chat as text. scripts/room-motion.js advances players on the server every 50 ms, expires stale input after 600 ms and checks land, buildings and other players. Driving uses simplified planar motion. Trees and other decorative props have no collision. scripts/rooms.js sends position updates to street participants independently of economic revisions. Avatars and the most recent 40 chat messages live in memory only. Emptying the room clears both.
 
 Run node --test scripts/room*.test.mjs for movement, terrain, chat, isolation, trades and recovery. All 103 Node tests and the production build passed with a bundle size warning. Two Chromium clients verified visible avatars, chat delivery, remote driving updates, leaving the street and trading. The full screenshot suite was not run.
+
+## Milestone 19 — Cooperative city building
+
+Two south pier missions use src/room-sites.js for costs, lot coordinates and eligibility. scripts/rooms.js assigns session roles and validates mission commands against the socket name, server position, role, city revision and inventory. Each delivery and opening uses the existing SQLite transaction and activity log. Older cities omit city.sites until the first delivery. Roles reset to Resident on join. Distinct names are a gameplay check only. A room code still grants access to shared funds.
+
+src/room-buildings.js renders empty lots, frames and finished buildings. The lots exclude trees and block movement in every stage. src/town/economy.js applies depot and clinic benefits through the existing production limits. Public works remain independently available.
+
+Run node --test scripts/room*.test.mjs to check roles, simultaneous deliveries, invalid contributions, site collisions, production rewards, isolation and restart recovery.
+
+All 107 Node tests and the production build passed. Vite flagged large bundles. Two Chromium clients completed both buildings and verified reload persistence twice after an initial timeout. The full screenshot suite was not run.
