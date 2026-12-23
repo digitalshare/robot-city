@@ -25,7 +25,7 @@
     <div id="room" hidden>
       <div class="row"><h1>Shared city</h1><button id="leave">Leave room</button></div>
       <div class="row"><div>Room <strong id="invite"></strong> <button id="copy">Copy code</button></div><span id="time"></span></div>
-      <p id="players"></p>
+      <div class="row"><p id="players"></p><label>Your role <select id="role"></select></label></div>
       <div class="row" id="street-bar">
         <button class="primary" id="streets">Enter 3D city</button>
         <span id="street-status" role="status"></span>
@@ -33,6 +33,7 @@
       <div id="street-layout">
         <section id="street" hidden>
           <div id="viewport"><div id="badges"></div></div>
+          <div id="rescue-nav" hidden></div>
           <div id="street-controls">
             <button id="drive">Drive</button>
             <button id="camera">Overhead</button>
@@ -50,10 +51,24 @@
           <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
         </section>
       </div>
+      <section id="rescue">
+        <div class="row"><small>EMERGENCY RESPONSE</small><strong id="deadline"></strong></div>
+        <h2 id="call-title">Rescue missions</h2>
+        <p id="call-info"></p>
+        <div id="dispatch" class="row">
+          <select aria-label="Emergency" id="scenario"></select>
+          <button id="report">Start emergency</button>
+        </div>
+        <div id="response" hidden>
+          <progress id="remaining" aria-label="Time left"></progress>
+          <div class="row"><div id="tasks"></div><button class="primary" id="respond"></button></div>
+        </div>
+        <div id="call-result" role="status"></div>
+      </section>
       <section id="crew">
         <div class="row">
           <div><small>SOUTH PIER · TEAM MISSIONS</small><h2>Build together</h2></div>
-          <label>Your role <select id="role"><option>Resident</option><option>Dispatcher</option><option>Engineer</option></select></label>
+
         </div>
         <p>Enter the 3D city and work within 15 m of a site. A dispatcher delivers city stock. A different player assembles the building as engineer.</p>
         <div id="missions"></div>

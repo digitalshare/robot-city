@@ -1,3 +1,4 @@
+import { calls, radius } from './room-rescue.js';
 import { sites } from './room-sites.js';
 import { construction } from './room-buildings.js';
 import * as THREE from 'three';
@@ -72,6 +73,16 @@ export function createWorld(seed, name) {
     camera.updateProjectionMatrix();
   });
   resize.observe(viewport);
+  const beacon = new THREE.Group();
+  const glow = new THREE.MeshBasicMaterial({ color: 0xff813d, transparent: true, opacity: 0.5, depthWrite: false });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 44, 16), glow);
+  beam.position.y = 22;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(radius - 0.6, radius, 80), glow);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.22;
+  beacon.add(beam, ring);
+  beacon.visible = false;
+  scene.add(beacon);
   const actors = new Map();
   let overhead = false, previous = performance.now();
 
@@ -146,12 +157,20 @@ export function createWorld(seed, name) {
       badge.style.left = (point.x + 1) * 50 + '%';
       badge.style.top = (1 - point.y) * 50 + '%';
     }
+    if (beacon.visible) glow.opacity = 0.55 + 0.22 * Math.sin(now / 340);
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(render);
   return {
     update,
     build: construction(scene),
+    alert(event) {
+      beacon.visible = !!event;
+      if (!event) return;
+      const { pos } = calls.find(c => c.site === event.site);
+      beacon.position.set(pos[0], 0, pos[1]);
+      glow.color.set(event.first ? 0x39dfff : 0xff813d);
+    },
     toggle() {
       overhead = !overhead;
       viewport.style.setProperty('--self-offset', overhead ? '-28px' : '0px');

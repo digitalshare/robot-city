@@ -193,7 +193,7 @@ The shared dashboard remains available below the streets. Public works change th
 
 ### Build together
 
-In **Build together**, choose **Dispatcher** or **Engineer**. Roles appear in the online list. Switch freely to coordinate with other players. Rejoining resets your role to **Resident**. Everyone retains access to the market and public works.
+Choose **Dispatcher** or **Engineer** in **Your role** above the streets. Roles appear in the online list. Switch freely to coordinate with other players. Rejoining resets your role to **Resident**. Everyone retains access to the market and public works.
 
 Enter the 3D city and select **Overhead** to see both lots beside the south pier. The first two arrivals start in range. Each worker must be within 15 m of the site when acting. Check the distance beside the mission.
 
@@ -207,6 +207,20 @@ Enter the 3D city and select **Overhead** to see both lots beside the south pier
 | East clinic | 6 supplies and 6 parts | Up to 1 extra medical kit |
 
 Both missions can run alongside public works. Deliveries, completed buildings and contributor names persist across restarts. Roles coordinate gameplay. Anyone with the room code can choose a new name and role, so use trusted groups.
+
+### Multiplayer emergencies and rescue missions
+
+Choose **Dispatcher** in **Your role**, select a call under **Emergency response** and choose **Start emergency**. Starting a call immediately interrupts one service. Have a teammate ready. The dispatcher can change roles after starting a call.
+
+Enter the 3D city and follow the turn guidance below the street view. Approach within 25 m of the beacon and use the action button in **Emergency response**. The orange beacon turns blue after the first action. A different player must perform the second action. Each step consumes city stock when accepted.
+
+| Call | Service paused | First response | Second response | City reward |
+| --- | --- | --- | --- | --- |
+| Factory fire | Machine parts | Firefighter extinguishes the fire with 4 supplies | Medic treats the crew with 2 kits | 100 cr |
+| Stadium medical emergency | Medical kits | Dispatcher secures access with 2 supplies | Medic stabilizes patients with 3 kits | 90 cr |
+| Grid outage | Power generation | Firefighter isolates cables with 2 supplies | Engineer repairs the grid with 4 parts | 85 cr |
+
+The team has 120 seconds of occupied room time. The city restores service on completion or when the timer expires. A timeout pays no reward and spent materials stay spent. Wait 30 seconds after either outcome to start another call. Empty rooms pause the clock. Rejoin with the same room code and choose a role again to resume.
 
 ## Civilization research and skills
 

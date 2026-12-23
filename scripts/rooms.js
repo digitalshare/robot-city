@@ -1,3 +1,5 @@
+import { roles } from '../src/room-rescue.js';
+import { rescue, expireCall } from './room-rescue.js';
 import { sites, missionError } from '../src/room-sites.js';
 import { roomTerrain, spawn, input, step } from './room-motion.js';
 import { randomBytes } from 'node:crypto';
@@ -8,6 +10,9 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player) {
   switch (action.type) {
+    case 'dispatch':
+    case 'respond':
+      return rescue(city, action, name, role, player);
     case 'mission': {
       const site = sites.find(s => s.id === action.key);
       if (!site) return 'Unknown site.';
@@ -87,7 +92,7 @@ export function attachRooms(server, filename, interval = 1000) {
     const name = room.players.get(client);
     const now = Date.now();
     if (msg.type === 'role') {
-      if (!['Resident', 'Dispatcher', 'Engineer'].includes(msg.role)) return 'Unknown role.';
+      if (!roles.includes(msg.role)) return 'Unknown role.';
       client.role = msg.role;
       broadcast(room);
     } else if (msg.type === 'chat') {
@@ -139,7 +144,7 @@ export function attachRooms(server, filename, interval = 1000) {
     } else {
       const project = city.project;
       advance(city);
-      if (city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
+      if (expireCall(city) || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
     }
     const next = JSON.stringify(city);
     if (!update.run(next, room.code, room.saved).changes) {

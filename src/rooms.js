@@ -1,3 +1,4 @@
+import { calls, duration, radius, roles, responseError } from './room-rescue.js';
 import { sites, missionError } from './room-sites.js';
 import { openSession, closeSession, receive, syncSites } from './room-controls.js';
 import { goods } from './town/goods.js';
@@ -64,10 +65,57 @@ const missions = sites.map(site => {
   node.append(button);
   return { site, detail, status, button };
 });
+for (const role of roles) el('role').add(new Option(role));
+for (const call of calls) el('scenario').add(new Option(call.title, call.site));
+el('scenario').onchange = renderRescue;
+el('report').onclick = () => send({ type: 'dispatch', site: el('scenario').value });
+el('respond').onclick = () => send({ type: 'respond', site: city.incident.site });
 el('role').onchange = () => send({ type: 'role', role: el('role').value });
+
+function renderRescue() {
+  const event = city.incident;
+  const role = el('role').value;
+  const call = calls.find(c => c.site === (event?.site ?? el('scenario').value));
+  const wait = Math.max(0, (city.nextCall ?? 0) - city.elapsed);
+  el('dispatch').hidden = !!event;
+  el('response').hidden = !event;
+  el('rescue-nav').hidden = !event || !me;
+  text('call-title', event ? call.title : 'Rescue missions');
+  text('deadline', event ? event.due - city.elapsed + 's left' : wait ? 'Ready in ' + wait + 's' : duration + 's per call');
+  const details = call.effect + ' · ' + call.reward + ' cr for a team rescue';
+  if (!event) {
+    text('call-info', details + '. ' + call.tasks.map(t => t.role).join(' → ') +
+      '. Two players needed. City crews take over at timeout.');
+    el('report').disabled = !!wait || role !== 'Dispatcher';
+    text('report', role === 'Dispatcher' ? 'Start emergency' : 'Choose Dispatcher to start');
+    const last = city.lastCall;
+    text('call-result', !last ? '' : calls.find(c => c.site === last.site).title +
+      (last.responder ? ' resolved by ' + last.first + ' and ' + last.responder : ' · City crews took over. No bonus.'));
+    return;
+  }
+  text('call-result', '');
+  text('call-info', details + '. Two different players must respond within ' + radius + ' m of the beacon.');
+  el('remaining').max = duration;
+  el('remaining').value = event.due - city.elapsed;
+  text('tasks', call.tasks.map((t, i) => (i === 0 && event.first ? '✓ ' + event.first : t.role) +
+    ' · ' + t.action + ' · ' + t.units + ' ' + goods[t.key].label.toLowerCase()).join('\n'));
+  const error = responseError(city, call, role, playerName, me);
+  el('respond').disabled = !!error;
+  text('respond', error || call.tasks[event.first ? 1 : 0].action);
+  if (me) {
+    const dx = call.pos[0] - me.x, dz = call.pos[1] - me.z;
+    const distance = Math.ceil(Math.hypot(dx, dz));
+    const turn = Math.atan2(dx, dz) - me.yaw;
+    const angle = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const guide = distance <= radius ? 'In range' : Math.abs(angle) < 0.18 ? 'Straight ahead' :
+      (angle > 0 ? 'Turn left ' : 'Turn right ') + Math.round(Math.abs(angle) * 180 / Math.PI) + '°';
+    text('rescue-nav', call.title + ' · ' + distance + ' m · ' + guide + ' · ' + (event.due - city.elapsed) + 's');
+  }
+}
 
 function renderMissions(player) {
   me = player;
+  renderRescue();
   for (const { site, detail, status, button } of missions) {
     const job = city.sites?.[site.id];
     const error = missionError(city, site, el('role').value, playerName, me);
@@ -84,7 +132,7 @@ function renderMissions(player) {
 function render() {
   text('credits', city.credits + ' cr');
   text('power', city.power.toFixed(1) + ' kWh');
-  text('rate', (city.upgrades.includes('grid') ? 24 : 15) + ' kWh/min');
+  text('rate', (city.incident?.site === 'power' ? 0 : city.upgrades.includes('grid') ? 24 : 15) + ' kWh/min');
   text('time', city.elapsed + 's elapsed');
   text('prices', 'Prices in credits · refresh in ' + (30 - city.elapsed % 30) + 's');
   text('production', city.productionEnabled ? 'Pause production' : 'Start production');
@@ -163,7 +211,7 @@ form.onsubmit = event => {
       }, renderMissions);
     }
     city = msg.city;
-    syncSites(city.sites);
+    syncSites(city.sites, city.incident);
     el('role').value = msg.roles[name];
     renderMissions(me);
     el('lobby').hidden = true;

@@ -181,6 +181,7 @@ function produce(city) {
   const energy = unitEnergy(city);
   for (const [key, item] of Object.entries(goods)) {
     const site = city.incident?.site;
+    if (site === 'sports' && key === 'medicine') continue;
     if ((site === 'factory' && key === 'parts') || (site === 'warehouse' && key === 'supplies')) continue;
     const available = Math.floor((city.power - 10 + 1e-9) / energy);
     if (available < 1) break;

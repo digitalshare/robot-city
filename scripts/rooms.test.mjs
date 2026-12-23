@@ -278,3 +278,55 @@ test('clinic checks both stock levels and increases medical production only in i
   assert.equal(productionLimit(done.city, 'medicine'), 2);
   assert.equal(productionLimit(other.initial.city, 'medicine'), 1);
 });
+
+async function approachStadium(client) {
+  const drive = { type: 'input', throttle: 1, turn: 0, drive: true };
+  client.send(drive);
+  const pulse = setInterval(() => client.send(drive), 200);
+  try {
+    await client.next(m => m.avatars?.[0].z <= 55);
+  } finally {
+    clearInterval(pulse);
+  }
+  client.send({ ...drive, throttle: 0, drive: false });
+  await client.next(m => m.avatars?.[0].drive === false);
+}
+
+test('rescue handoff survives an empty room and restart, with one reward and no cross-room impact', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const { code } = a.initial;
+  const other = await first.connect('Cal');
+  await crew(a, 'Dispatcher');
+  a.send({ type: 'dispatch', site: 'sports', revision: 0 });
+  assert.equal((await a.next()).city.incident.due, 120);
+  const task = { type: 'respond', site: 'sports', revision: 1, x: 16, z: 40 };
+  a.send(task);
+  assert.match((await a.next()).error, /25 m/);
+  await approachStadium(a);
+  a.send(task);
+  const saved = (await a.next()).city;
+  assert.equal(saved.incident.first, 'Ada');
+  assert.equal(saved.stock.supplies, 46);
+  other.send(buy);
+  assert.equal((await other.next()).city.incident, null);
+  await first.close();
+
+  const second = await start(t, file);
+  const b = await second.connect('Bo', code);
+  assert.deepEqual(b.initial.city, saved);
+  await crew(b, 'Medic');
+  await approachStadium(b);
+  b.send({ ...task, revision: 2 });
+  b.send({ ...task, revision: 2 });
+  const done = (await b.next()).city;
+  assert.equal(done.incident, null);
+  assert.equal(done.lastCall.responder, 'Bo');
+  assert.equal(done.credits, 690);
+  assert.equal(done.stock.medicine, 21);
+  assert.match((await b.next()).error, /changed/);
+  await second.close();
+});

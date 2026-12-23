@@ -64,3 +64,11 @@ li { color:#edf8ff }
 #crew .order span:last-child { color:#7fead4; }
 #crew .order button:enabled { background:#68e6c3; color:#082437; }
 #crew,#players { overflow-wrap:anywhere; }
+#rescue { margin-top:14px; background:linear-gradient(130deg,#36273a,#10263d); }
+#rescue small,#deadline,#rescue-nav { color:#ffbf82; }
+#rescue-nav { margin:8px 0; font-weight:650; }
+#dispatch[hidden] { display:none; }
+#scenario { max-width:100%; }
+#remaining { width:100%; accent-color:#ff9966; margin-bottom:12px; }
+#tasks { white-space:pre-line; overflow-wrap:anywhere; line-height:1.9; }
+#call-result:not(:empty) { margin-top:12px; color:#73eed1; overflow-wrap:anywhere; }
