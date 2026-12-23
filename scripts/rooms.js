@@ -1,3 +1,4 @@
+import { industryOrder, runIndustry } from './room-industry.js';
 import { configure, measure, marketReview } from './room-logistics.js';
 import { setupExchange } from './room-exchange.js';
 import { govern, tickGovernment } from './room-government.js';
@@ -15,6 +16,7 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player, players) {
   switch (action.type) {
+    case 'industry': return industryOrder(city, action);
     case 'logistics': return configure(city, action);
     case 'election':
     case 'budget':
@@ -168,7 +170,14 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
       if (expireCall(city) || fiscalChange || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
     }
     measure(city, room.city, !action);
-    if (!action) marketReview(city);
+    if (!action) {
+      if (city.industry && city.elapsed % 10 === 0) {
+        const before = { stock: { ...city.stock } };
+        runIndustry(city);
+        measure(city, before, true);
+      }
+      marketReview(city);
+    }
     const next = JSON.stringify(city);
     if (!update.run(next, room.code, room.saved).changes) {
       room.saved = read.get(room.code).state;

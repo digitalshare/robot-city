@@ -1,3 +1,5 @@
+import { plants } from './room-industry.js';
+let industry;
 import { voyage, routes } from './room-freight.js';
 let freight = [], serverTime, tracking;
 const el = id => document.getElementById(id);
@@ -79,11 +81,25 @@ export function syncFreight(links, now) {
 
 function updateTracking() {
   if (tracking) {
+    const plant = plants.find(p => p.id === tracking);
+    if (plant) {
+      const line = industry?.plants[plant.id];
+      el('ship-info').textContent = plant.name + (line ? ' · Level ' + line.level + ' · ' + line.batches + (line.batches === 1 ? ' batch' : ' batches') : ' · Available site');
+      return;
+    }
     const ship = freight.find(s => s.id === tracking);
     if (!ship) return follow(null);
     const route = routes.find(r => r.key === ship.route);
     el('ship-info').textContent = route.name + ' · ' + voyage(ship, serverTime).status;
   }
+}
+
+export async function watchPlant(id) {
+  if (!view) await el('streets').onclick();
+  if (!view) return;
+  follow(id);
+  updateTracking();
+  el('street-bar').scrollIntoView({ block: 'start' });
 }
 
 export async function watchShip(id) {
@@ -124,6 +140,7 @@ el('streets').onclick = async () => {
     view = createWorld(seed, name);
     view.freight(freight, serverTime);
     view.build(jobs);
+    view.industry(industry);
     view.alert(incident);
     view.residents(locals, blocks);
     driving = false;
@@ -158,7 +175,9 @@ function message(line) {
   log.scrollTop = log.scrollHeight;
 }
 
-export function syncWorld(state, event, residents, housing) {
+export function syncWorld(state, event, residents, housing, district) {
+  industry = district;
+  view?.industry(district);
   blocks = housing;
   locals = residents;
   view?.residents(locals, blocks);

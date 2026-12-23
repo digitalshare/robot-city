@@ -754,3 +754,44 @@ test('the buyer selects the cheapest eligible contract and protects a low-stock 
   assert.equal((await second.connect('Cal', c.initial.code)).initial.city.stock.parts, 7);
   await second.close();
 });
+
+test('industrial orders spend once, survive restart and feed both sides of the supply forecast', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  const build = { type: 'industry', operation: 'build', key: 'mine', revision: 0 };
+  a.send(build);
+  b.send(build);
+  const paid = (await a.next()).city;
+  assert.equal(paid.credits, 520);
+  assert.deepEqual((await b.next()).city, paid);
+  const loser = paid.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  let revision = 1;
+  for (const key of ['foundry', 'works', 'medical']) {
+    a.send({ ...build, key, revision: revision++ });
+    await a.next();
+  }
+  a.send({ ...build, operation: 'upgrade', revision });
+  const saved = (await a.next()).city;
+  assert.equal(saved.credits, 105);
+  await first.close();
+  const second = await start(t, file, 20);
+  const c = await second.connect('Bo', a.initial.code);
+  assert.deepEqual(c.initial.city, saved);
+  const done = (await c.next(m => m.city?.elapsed === 30)).city;
+  assert.equal(done.industry.plants.mine.batches, 6);
+  assert.equal(done.industry.plants.works.batches, 1);
+  assert.equal(done.industry.plants.medical.batches, 1);
+  const flow = done.flows.find(f => f.time === 30);
+  assert.equal(flow.used.supplies, 2);
+  assert.equal(flow.made.supplies, 1);
+  assert.equal(flow.made.parts, 4);
+  assert.equal(flow.made.medicine, 3);
+  assert.equal((await second.connect('Cal')).initial.city.industry, undefined);
+  await second.close();
+});

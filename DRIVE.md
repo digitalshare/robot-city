@@ -191,6 +191,23 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Industrial development and manufacturing
+
+In multiplayer rooms, open **Manufacturing**. Choose **Build** to open a facility immediately. Start with the mineral mine, then add the foundry and one or both factories. The existing city production lines keep running. **View in 3D** shows the site beside the south pier. Choose **Return to player** to resume moving.
+
+| Facility | Construction | Batch inputs | Batch output | Energy |
+| --- | --- | --- | --- | --- |
+| Mineral mine | 80 cr + 2 parts | None | 4 ore + 2 quartz | 0.5 kWh |
+| Alloy foundry | 100 cr + 3 parts | 4 ore + 2 quartz | 2 alloy | 1 kWh |
+| Machine shop | 120 cr + 4 parts | 1 alloy + 1 supply | 3 machine parts | 0.5 kWh |
+| Medical equipment plant | 120 cr + 4 parts | 1 alloy + 1 supply | 2 medical kits | 0.5 kWh |
+
+Each facility can run one batch per 10-second cycle. **Upgrade** costs 75 credits and 4 parts and allows a second batch at the same cost per batch. Building and upgrading must leave 100 credits. Finished goods enter the shared market inventory and can ship under supply contracts. The local bins hold 40 ore, 20 quartz and 20 alloy. These materials stay in the room.
+
+Factories use the previous cycle’s alloy before the foundry refines stored minerals and the mine replenishes the bins. Starting from empty bins takes three cycles to produce finished goods. The two factories alternate priority and each gets a chance to run before either takes a second batch. A blocked batch spends nothing. Check the status for missing inputs, full storage or low power. Incoming freight reserves space and processing must leave 10 kWh.
+
+Pause or resume individual lines on their cards. The market production switch and factory fires stop the entire district. A stadium medical emergency stops the medical plant. Production resumes once constraints clear. The city saves facilities, upgrades, materials, batch totals and pause settings.
+
 ### Automatic purchasing and inventory forecasts
 
 Open **Inventory forecast** in a multiplayer room. Automatic purchasing starts off. Set each stock target, choose a spending limit of 1–500 credits per city minute, check **Automatic purchasing** and select **Save purchasing plan**. A target of zero skips that product. Anyone in the room can change the shared plan.

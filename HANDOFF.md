@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 26
+# Robot City handoff after Milestone 27
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–26 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–27 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -148,3 +148,11 @@ src/room-logistics.js shares the 60-second forecast, spending allowance and defa
 Automation is rule-based and off by default. No model credentials or schema migration are required. Existing sales stay one-off. Plans and flow history live in the room snapshot. The buyer’s simulation clock drives purchasing. Freight remains on server wall time. See DRIVE.md for priority, limits, forecast assumptions and cancellation behavior.
 
 All 138 Node tests and the production build passed with the existing bundle size warning. Two Chromium clients verified signing, automatic booking, reload, cancellation and final unloading. Run node --test scripts/room-logistics.test.mjs scripts/rooms.test.mjs for caps, forecasting, supplier selection, exhaustion and recovery. The full screenshot suite was not run.
+
+## Milestone 27 — Industrial development and manufacturing
+
+src/room-industry.js defines lots, prices, recipes, storage and readiness checks. scripts/room-industry.js validates build, upgrade and toggle commands and runs downstream factories before the foundry and mine. The optional city.industry field is created on first build. The room server measures industrial inputs and outputs separately from ordinary production before the automatic purchasing review. Finished goods respect freight reservations. Raw material bins are local.
+
+src/room-production.js renders the manufacturing dashboard. src/room-industrial-view.js builds four inspection sites with visible level-two additions. Server movement reserves the lots. The inspection camera shares the freight camera controls.
+
+All 144 Node tests and the production build passed with the existing bundle size warning. Two Chromium clients verified construction, upgrades, production and persisted pauses. All four inspection views were checked. Run node --test scripts/room-industry.test.mjs scripts/rooms.test.mjs for production and restart checks. The full screenshot suite was not run.

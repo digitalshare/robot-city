@@ -1,3 +1,5 @@
+import { plants } from './room-industry.js';
+import { industrialDistrict } from './room-industrial-view.js';
 import { harbor } from './room-ships.js';
 import { buildApartments } from './room-apartments.js';
 import { apartments, profileOf, location as citizenPoint } from './room-citizens.js';
@@ -24,7 +26,10 @@ function populate(scene, seed) {
   buildTerrain(scene);
   buildRoads(scene);
   buildBuildings(scene);
-  world.buildings.push(...sites, ...apartments);
+  // Keep trees clear of the inspection cameras south of the industrial lots.
+  world.buildings.push(...sites, ...apartments, ...plants.map(p => ({
+    ...p, pos: [p.pos[0] + 2, p.pos[1] + 4], footprint: 10,
+  })));
   buildVegetation(scene);
   const coast = initFrontierView(scene);
   const islands = generateIslands(seed);
@@ -188,6 +193,12 @@ export function createWorld(seed, name) {
     else camera.position.set(x - Math.sin(yaw) * back, back * 0.65, z - Math.cos(yaw) * back);
     camera.lookAt(x, 1, z);
     port.render(now, tracking, camera);
+    const plant = tracking && plants.find(p => p.id === tracking);
+    if (plant) {
+      const [px, pz] = plant.pos;
+      camera.position.set(px + 6, 10.5, pz + 14);
+      camera.lookAt(px, 3, pz);
+    }
     camera.updateMatrixWorld();
     const placed = [];
     const width = viewport.clientWidth, height = viewport.clientHeight;
@@ -217,6 +228,7 @@ export function createWorld(seed, name) {
     update, residents, freight: port.sync,
     track(id) { tracking = id; },
     build: construction(scene),
+    industry: industrialDistrict(scene),
     alert(event) {
       beacon.visible = !!event;
       if (!event) return;
