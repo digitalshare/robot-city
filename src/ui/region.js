@@ -1,5 +1,5 @@
 import { economy, record } from '../town/economy.js';
-import { cargo, partners, lotSize, onHand, negotiate, offer, send } from '../town/region.js';
+import { transitTime, cargo, partners, lotSize, onHand, negotiate, offer, send } from '../town/region.js';
 import { persistRoster } from '../town/robots.js';
 
 const el = id => document.getElementById('rg-' + id);
@@ -61,11 +61,11 @@ export function initRegion(refresh) {
       marker.hidden = !trip;
       line.textContent = partner.name + ' · ';
       if (!trip) {
-        line.textContent += 'Ready · ' + partner.seconds + 's';
+        line.textContent += 'Ready · ' + transitTime(economy, id) + 's';
         continue;
       }
       const left = Math.max(0, trip.due - economy.elapsed);
-      const fraction = ['import', 'request'].includes(trip.kind) ? left / partner.seconds : 1 - left / partner.seconds;
+      const fraction = ['import', 'request'].includes(trip.kind) ? left / trip.duration : 1 - left / trip.duration;
       const [x, y] = positions[id];
       marker.style.left = 50 + (x - 50) * fraction + '%';
       marker.style.top = 50 + (y - 50) * fraction + '%';

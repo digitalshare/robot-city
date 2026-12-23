@@ -1,3 +1,4 @@
+import { chronicle } from './research.js';
 import { economy, record, goods, powerCapacity } from './economy.js';
 import { EXPANSIONS } from './data.js';
 import { beds, housing } from './governance.js';
@@ -101,6 +102,7 @@ export function finishProject(openSector) {
   } else economy.upgrades.push(p.key);
   development.project = null;
   development.report += ' ' + name + ' opened.';
+  chronicle(economy, name + ' opened after a resident vote');
   record('Opened · ' + name);
   return true;
 }

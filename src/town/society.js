@@ -1,3 +1,4 @@
+import { skillReport } from './research.js';
 import { decide, destinations, highlight, intelligenceReport, mind, restoreMind } from './intelligence.js';
 import { scenarios } from './emergencies.js';
 import { hashId } from './spaces.js';
@@ -262,6 +263,7 @@ export function societyReport(rec) {
     level: l.count >= 5 ? 'Close friend' : l.count >= 2 ? 'Friend' : 'Acquaintance',
   }));
   return {
+    skills: skillReport(rec),
     intelligence: intelligenceReport(rec, trait.name),
     personality: trait.name,
     description: trait.description,

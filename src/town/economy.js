@@ -1,3 +1,4 @@
+import { knows, newResearch, restoreResearch } from './research.js';
 import { restoreIncident, scenarios } from './emergencies.js';
 // All balances are whole credits. Energy is measured in kWh and advances on
 // the same simulation clock as shifts, including when the dashboard is closed.
@@ -10,6 +11,7 @@ export function newEconomy() {
   return {
     incident: null,
     region: newRegion(),
+    research: newResearch(),
     credits: 600,
     earned: 0,
     spent: 0,
@@ -51,7 +53,8 @@ export function restoreEconomy(saved) {
     )
   ) {
     for (const key of Object.keys(fresh)) {
-      if (key === 'region') fresh.region = restoreRegion(saved.region, saved.elapsed);
+      if (key === 'research') fresh.research = restoreResearch(saved.research, saved.elapsed);
+      else if (key === 'region') fresh.region = restoreRegion(saved.region, saved.elapsed);
       else if (key === 'incident') fresh.incident = restoreIncident(saved.incident);
       else if (key !== 'firms' && key !== 'prices' && key !== 'upgrades') fresh[key] = saved[key];
     }
@@ -140,7 +143,8 @@ export function startIncident(site) {
 
 export function generationRate(city = economy) {
   if (city.incident?.site === 'power') return 0;
-  return city.upgrades.includes('grid') ? 24 : 15;
+  return (city.upgrades.includes('grid') ? 24 : 15) +
+    (knows(city, 'solar') ? 6 : 0) + (knows(city, 'fusion') ? 12 : 0);
 }
 
 export function tickEconomy(dt, city = economy) {
@@ -163,16 +167,24 @@ export function tickEconomy(dt, city = economy) {
   }
 }
 
+export function productionLimit(city, key) {
+  if (key === 'parts') return 1 + Number(city.upgrades.includes('factory')) + Number(knows(city, 'replication'));
+  if (key === 'supplies' && knows(city, 'automation')) return 2;
+  return 1;
+}
+
+export const unitEnergy = city => knows(city, 'smart') ? 0.4 : 0.5;
+
 function produce(city) {
-  // Keep the last 10 kWh for charging. Each depot can make one unit per cycle.
+  const energy = unitEnergy(city);
   for (const [key, item] of Object.entries(goods)) {
     const site = city.incident?.site;
     if ((site === 'factory' && key === 'parts') || (site === 'warehouse' && key === 'supplies')) continue;
-    if (city.stock[key] >= item.capacity || city.power < 10.5) continue;
-    const limit = key === 'parts' && city.upgrades.includes('factory') ? 2 : 1;
-    const units = Math.min(limit, item.capacity - city.stock[key], Math.floor((city.power - 10) * 2));
-    city.power -= units * 0.5;
-    city.production += units * 0.5;
+    const available = Math.floor((city.power - 10 + 1e-9) / energy);
+    if (available < 1) break;
+    const units = Math.min(productionLimit(city, key), item.capacity - city.stock[key], available);
+    city.power = Math.max(10, city.power - units * energy);
+    city.production += units * energy;
     city.stock[key] += units;
   }
 }
@@ -210,7 +222,7 @@ export function returnCargo(job) {
 export function settleJob(rec, destination) {
   const job = rec.job;
   if (!job.delivery) {
-    record(rec.name + ' · ' + job.duty + ' at ' + destination, 6);
+    record(rec.name + ' · ' + job.duty + ' at ' + destination, knows(economy, 'reasoning') ? 10 : 6);
     return;
   }
   // Legacy saves can contain a parcel picked up before inventory was tracked.

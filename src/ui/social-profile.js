@@ -19,6 +19,7 @@ export function initSocialProfile(selectRobot, ask) {
     el('life-description').textContent = profile.description;
     el('life-plan').textContent = profile.preference + ' · Break threshold ' + profile.intelligence.breakReserve + '%';
     const { mood, goal, decisions, highlights } = profile.intelligence;
+    el('life-skills').textContent = profile.skills.join('\n');
     el('life-mood').textContent = mood;
     el('life-goal').textContent = goal.label + ' · ' + goal.current + ' / ' + goal.target;
     el('life-progress').max = goal.target;

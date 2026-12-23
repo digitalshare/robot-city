@@ -200,6 +200,8 @@
                   <div><strong>Personal goal</strong><span id="life-mood"></span></div>
                   <p id="life-goal"></p>
                   <progress id="life-progress" aria-label="Personal goal progress"></progress>
+                  <h4>Skills</h4>
+                  <p id="life-skills"></p>
                   <h4>Latest decision</h4>
                   <p id="life-why"></p>
                   <details><summary>Decision history</summary><ol id="life-decisions"></ol></details>
@@ -352,6 +354,27 @@
           <button id="cv-planning" aria-pressed="false">Development</button>
           <button id="cv-response" aria-pressed="false">Emergencies</button>
           <button id="cv-health" aria-pressed="false">City health</button>
+          <button id="cv-science" aria-pressed="false">Research</button>
+        </div>
+        <div id="cv-research" class="cv-columns hidden">
+          <section>
+            <h3>Technology tree</h3>
+            <div id="cv-fields" role="group" aria-label="Research branches"></div>
+            <div id="cv-tree"></div>
+          </section>
+          <section>
+            <h3 id="cv-points"></h3>
+            <progress id="cv-discovered" aria-label="Discoveries" max="12"></progress>
+            <p id="cv-research-total"></p>
+            <label><input id="cv-research-auto" type="checkbox">Autonomous research</label>
+            <p>At each council meeting, unlock one affordable technology. Power shortages, low stock and active shipments take priority.</p>
+            <p id="cv-recommend" role="status"></p>
+            <h3>Robot skills</h3>
+            <p id="cv-ranks"></p>
+            <p>Each assignment earns 1 XP in its field and 1 research point, or 3 for science. At 5 and 15 XP the robot earns an extra point per rank in that field.</p>
+            <h3>Civilization history</h3>
+            <ol id="cv-chronicle"></ol>
+          </section>
         </div>
         <div id="cv-dashboard" class="cv-columns hidden">
           <section>

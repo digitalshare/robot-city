@@ -184,3 +184,22 @@ Run the app with Node 24 and npm run dev. Choose **Economy → Multiplayer rooms
 The server checks stock, quotes and funds. If someone changes the city first, review the new figures and retry. A page refresh attempts to rejoin in the same tab. After a connection loss, use **Join city** and check activity before repeating a purchase. **Leave room** exits the session. The server pauses empty rooms and saves progress, including unfinished construction.
 
 Shared cities have their own economic dashboard. The single-player 3D map, robot roster, chat, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
+
+## Civilization research and skills
+
+In single-player, open **City Hall → Research**. Choose a branch and unlock its three technologies in order for 30, 60 and 100 research points. Discoveries take effect immediately. Research points are separate from credits, energy and inventory.
+
+**Autonomous research** starts off. When enabled, the city chooses one affordable discovery at each 30-second outdoor council meeting. It prioritizes Energy below 30 kWh, Industry below 10 supplies or 10 machine parts, Transport during a regional shipment, then Intelligence. Ties follow the order below. Manual research remains available. A missed meeting while indoors or offline does not consume points.
+
+| Branch | First discovery | Second discovery | Third discovery |
+| --- | --- | --- | --- |
+| Energy | Advanced batteries reduce robot movement drain by 20% | Solar generation adds 6 kWh/min | Fusion adds another 12 kWh/min |
+| Industry | Smart factories use 0.4 kWh per unit | Autonomous manufacturing allows two supplies per cycle | Self-replicating machines allow one extra part per cycle |
+| Transport | Electric transit reduces bus movement drain by 25% | Autonomous logistics shortens new regional trips by 20% | Air freight shortens new trips by 40% total |
+| Intelligence | Machine learning adds one point per assignment | Collective intelligence adds one point per specialist or expert at each meeting | Advanced reasoning raises inspection and research pay from 6 to 10 credits |
+
+Energy and industry discoveries stack with construction upgrades. Outages still stop generation. Production preserves the 10 kWh charging reserve. Air freight changes shipment time only. Cargo already in transit retains its original arrival time.
+
+Open **Robots → select a robot → Social life → Skills** to check individual progress. Completed deliveries, inspections and research visits earn one XP in Logistics, Safety and Science respectively. Pickups, charging stops and personal outings earn no XP. A completed assignment contributes one research point, or three for science. Specialist at 5 XP adds one point and Expert at 15 XP adds two points total, starting with the qualifying assignment. Each skill advances independently.
+
+Civilization history records discoveries, promotions, voted project openings, facility damage and recovery. It keeps all discoveries and the most recent other events within 50 entries. The city save retains research, automation and each robot’s XP. Older saves start without discoveries or XP. Multiplayer rooms retain their own upgrade rules.

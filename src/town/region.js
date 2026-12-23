@@ -1,3 +1,4 @@
+import { knows } from './research.js';
 import { goods, powerCapacity } from './goods.js';
 
 export const partners = {
@@ -39,10 +40,12 @@ export function restoreRegion(saved, elapsed) {
       delivered: src.delivered, treaty: src.treaty === true && src.trust >= 40 });
     if (!src.trip) continue;
     const { key, kind, due, payout } = src.trip;
+    const duration = [1, 0.8, 0.6].map(f => f * partners[id].seconds)
+      .find(n => n === src.trip.duration) ?? partners[id].seconds;
     if (items.includes(key) && kinds.includes(kind) && Number.isFinite(due) && due >= 0 &&
-        due <= elapsed + partners[id].seconds && valid(payout, 120) &&
+        due <= elapsed + duration && valid(payout, 120) &&
         (kind === 'export' ? payout > 0 : payout === 0) &&
-        (inbound(kind) || route.stock[key] < 12)) route.trip = { key, kind, due, payout };
+        (inbound(kind) || route.stock[key] < 12)) route.trip = { key, kind, duration, due, payout };
   }
   return region;
 }
@@ -86,6 +89,11 @@ function adjust(city, key, amount) {
   else city.stock[key] += amount;
 }
 
+export function transitTime(city, id) {
+  const factor = knows(city, 'air') ? 0.6 : knows(city, 'logistics') ? 0.8 : 1;
+  return partners[id].seconds * factor;
+}
+
 export function send(city, record, id, key, kind, expected) {
   const order = offer(city, id, key, kind);
   if (order.error) return order.error;
@@ -101,7 +109,8 @@ export function send(city, record, id, key, kind, expected) {
   }
   if (kind === 'request') route.trust -= 10;
   route.balance -= order.debit;
-  route.trip = { key, kind, due: city.elapsed + p.seconds, payout: order.payout };
+  const duration = transitTime(city, id);
+  route.trip = { key, kind, duration, due: city.elapsed + duration, payout: order.payout };
   record(p.name + ' · ' + kind + ' · ' + cargo[key].label, -order.debit);
   return null;
 }

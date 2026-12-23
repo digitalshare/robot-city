@@ -1,3 +1,4 @@
+import { knows } from './research.js';
 import { roadConditions, weatherState } from './weather.js';
 import { scenarios } from './emergencies.js';
 import { BUILDINGS, RING_R } from './data.js';
@@ -181,7 +182,7 @@ function advance(state, dt, blockers, adaptive, conditions) {
     const moved = drive(v, v.limit, gap, dt, conditions);
     v.reason = v.speed < 0.5 && gap < 1 ? reason : '';
     if (bus) {
-      v.battery = Math.max(0, v.battery - moved * 0.12);
+      v.battery = Math.max(0, v.battery - moved * (knows(economy, 'electric') ? 0.09 : 0.12));
       if (stop && v.station !== stop && ahead(v.s, stop.s) < 0.05 && reason === 'Platform') {
         v.s = stop.s;
         v.speed = 0;

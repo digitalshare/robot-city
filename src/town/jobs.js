@@ -1,7 +1,8 @@
+import { train, knows } from './research.js';
 import { decide, highlight, mind } from './intelligence.js';
 import { chooseVisit, finishVisit } from './society.js';
 import { employer, firmId } from './business.js';
-import { commodity, goods, loadCargo, returnCargo, settleJob, drawCharge } from './economy.js';
+import { economy, commodity, goods, loadCargo, returnCargo, settleJob, drawCharge } from './economy.js';
 import { graphNeighbors, graphNode, ROAD_GRAPH } from './data.js';
 import { world } from './world.js';
 
@@ -128,6 +129,7 @@ export function arrive(rec, node) {
   } else {
     settleJob(rec, name(job.to));
     job.completed++;
+    train(economy, rec);
     if (job.completed % 5 === 0) highlight(rec, 'Completed ' + job.completed + ' assignments');
     if (job.contract && rec.wages && rec.wages % 25 === 0) highlight(rec, 'Earned ' + rec.wages + ' cr in wages');
     log(job, (job.delivery ? 'Delivered to ' : job.duty + ' at ') + name(job.to));
@@ -149,7 +151,8 @@ export function updateBattery(rec, position, dt, distance) {
     }
   } else {
     // Keep enough reserve for the longest cross-sector trip to a charger.
-    job.battery = Math.max(0, job.battery - distance * (job.station ? 0.035 : 0.18));
+    const drain = (job.station ? 0.035 : 0.18) * (knows(economy, 'battery') ? 0.8 : 1);
+    job.battery = Math.max(0, job.battery - distance * drain);
     if (job.battery <= 24 && !job.station) {
       if (job.visit && !job.lowOnVisit) {
         job.lowOnVisit = true;

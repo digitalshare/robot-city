@@ -1273,3 +1273,15 @@ html, body {
 #rg-ships p { border-top: 1px solid #28455f; padding-top: 7px; }
 @media(max-width:760px) { #ec-region { grid-template-columns: minmax(0,1fr); } }
 .room-link { color: #78f1ce; font-weight: 600; padding: 8px; }
+
+#life-skills { white-space: pre-line; color: #91d8ff; }
+#cv-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+#cv-fields button { background: #183750; color: #b3cee4; margin: 0; }
+#cv-fields [aria-pressed=true] { background: #235868; color: #8df6d6; }
+#cv-tree > div { margin-top: 12px; padding: 12px 0 0 14px; border-left: 2px solid #417493; }
+#cv-tree p { margin-bottom: 8px; }
+#cv-tree button:disabled { background: #193d58; color: #bad5eb; cursor: default; }
+#cv-discovered { width: 100%; accent-color: #64e7c2; }
+#cv-recommend { color: #87efd4; }
+#cv-chronicle { padding: 0; list-style: none; max-height: 154px; overflow-y: auto; font-size: 12px; }
+#cv-chronicle li { border-top: 1px solid #28455f; padding: 6px 0; overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { researchMeeting, technologies } from './town/research.js';
 import { inspectCity, autoDispatch, restored } from './town/management.js';
 import { scenarios } from './town/emergencies.js';
 import { transit, resumeRepair } from './town/transit.js';
@@ -1496,6 +1497,8 @@ function tick(now) {
     ui.toast(development.report);
   }
   if (convene(constructHousing, welcomeResident)) {
+    const discovery = researchMeeting(economy, world.robots);
+    if (discovery) ui.toast('Discovered ' + technologies[discovery][0]);
     inspectCity();
     if (!damaged && economy.incident) ui.toast(scenarios[economy.incident.site].name + ' · City Hall → Emergencies');
     // Pay for urgent repairs before the automatic ballot can spend the same parts.

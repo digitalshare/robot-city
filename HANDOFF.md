@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 15
+# Robot City handoff after Milestone 16
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–15 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–16 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -62,3 +62,9 @@ SQLite data lives outside the checkout at ../.robot-city-data/rooms.sqlite. The 
 The room server owns one economy per active room. It validates commands against the current revision and updates SQLite before broadcasting. It advances the economy once per second while occupied. Shared projects reuse src/town/plans.js. The browser keeps a tab-local rejoin hint and never uploads the single-player save.
 
 Run node --test scripts/rooms.test.mjs for WebSocket concurrency, room isolation, invalid orders and restart recovery. All 83 Node tests and the multi-page build passed. Two Chromium clients checked trading, live updates, rejoining, reload and project completion. The full screenshot suite was not run.
+
+## Milestone 16 — Civilization research foundations
+
+City Hall → Research provides four branches and 12 discoveries. src/town/research.js defines prerequisites, skill training, city history and council priorities. jobs.js awards XP at completed assignments. main.js invokes researchMeeting once after convene. economy.research and robot skills are saved with the roster. Keep the output and freight displays consistent with economy.js and region.js when tuning discovery effects.
+
+Run node --test scripts/research.test.mjs for progression, autonomous priorities, all four branches, old saves, shipment timing and history retention. This milestone applies to the single-player city. Organizations and cultural development remain future work.

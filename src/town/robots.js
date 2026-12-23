@@ -1,3 +1,4 @@
+import { restoreSkills } from './research.js';
 import { management, restoreManagement } from './management.js';
 import { development, restoreDevelopment } from './development.js';
 import { restoreSocial, removeContact } from './society.js';
@@ -193,6 +194,7 @@ function saveRoster() {
       source: r.source,
       job: r.job,
       social: r.social,
+      skills: r.skills,
       wages: r.wages || 0,
       agentKey: r.agentKey || `robot:${r.id}`,
     }));
@@ -241,6 +243,7 @@ export function restoreRoster(mountBusiness, mountHousing, mountSector) {
       agentKey: `robot:${item.id}`,
     };
     Object.assign(rec, item, { social: item.social, agentKey: item.agentKey || `robot:${item.id}` });
+    rec.skills = restoreSkills(item.skills);
     // A restored walker starts on a fresh lane and must reach its pad again.
     if (rec.job) {
       if (!Number.isFinite(rec.job.battery) || !Array.isArray(rec.job.history) || !Number.isInteger(rec.job.completed)) delete rec.job;
