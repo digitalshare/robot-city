@@ -114,7 +114,7 @@ Use **Visit construction site** to watch assembly. Crews, roads and upgrade effe
 
 ## City resilience and emergency management
 
-Open **City Hall → Emergencies** and choose a scenario. Incidents are opt-in, including during storms. Starting one damages the facility immediately. Only one facility can be damaged at a time. **View damaged facility** takes you to its location on the map.
+Open **City Hall → Emergencies** and choose a scenario. Incidents are manual unless Automatic emergencies is enabled in City health. Starting one damages the facility immediately. Only one facility can be damaged at a time. **View damaged facility** takes you to its location on the map.
 
 | Scenario | Interrupted service | Credits | Machine parts | Work on site |
 | --- | --- | ---: | ---: | ---: |
@@ -127,3 +127,15 @@ During an outage, stored energy still powers charging and production. Production
 **Dispatch crew** pays once from the treasury and stock. If the rescue van is on a roadside call, wait for it to finish and retry. During repairs the van cannot take another call. Follow it in Transport as it drives along the inner lane to the damaged facility. Travel time depends on distance, traffic obstructions and weather. Work starts on arrival. The facility automatically resumes service with all its upgrades intact.
 
 Repairs use outdoor simulation time. The city save retains damage, payment status, van position and work completed. Ordinary roadside calls still reset on reload. Check Economy → Transactions for incident reports, payments and restoration.
+
+## Autonomous city management
+
+Open **City Hall → City health**. The three switches start off and save independently of automatic council and development. All timing uses outdoor simulation seconds.
+
+- **Automatic emergencies** applies wear at each 30-second council meeting. The plant loses 5 points, plus 15 below 20 kWh and 5 during storms. The factory loses 8 with production enabled or 3 otherwise. The warehouse loses 4 in clear weather or mist, 12 in rain and 25 in storms. At zero the site fails. The grid gets first priority, then the factory, then the warehouse. Other sites stay online at 1% or higher while a repair is pending. Switching wear off preserves current damage.
+- **Preventive maintenance** restores the weakest facility at or below 50% to full condition for 20 credits and one part. It services at most one site per meeting and waits during an emergency. Select any worn, operational facility to service it manually.
+- **Automatic dispatch** sends the shared van for manual and automatic incidents. It retries when the van, credits or parts become available. At meetings, dispatch precedes automatic development. Both automatic maintenance and dispatch leave 100 credits available. Manual orders can use the reserve. Turning dispatch off does not cancel a paid trip.
+
+The dashboard shows scores out of 100. Infrastructure averages the three facility conditions, counting a damaged site as zero. Resilience combines infrastructure with stored energy, parts and treasury reserves. Happiness reflects taxes, active services, staffed businesses, low power and damage. Prosperity reflects treasury funds and staffed businesses. These are local indicators and do not modify wages or voting. The mayor gives rule-based advice without a model or network connection.
+
+Expand the history to compare the last 12 council meetings. The event log retains the last 12 damage reports, automatic dispatches, maintenance actions and recoveries. Economy → Transactions shows payments.

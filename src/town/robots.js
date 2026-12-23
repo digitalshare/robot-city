@@ -1,3 +1,4 @@
+import { management, restoreManagement } from './management.js';
 import { development, restoreDevelopment } from './development.js';
 import { restoreSocial, removeContact } from './society.js';
 import { beds, council, restoreCouncil } from './governance.js';
@@ -196,7 +197,7 @@ function saveRoster() {
       agentKey: r.agentKey || `robot:${r.id}`,
     }));
     // One atomic write includes in-transit cargo and the corresponding stock deduction.
-    localStorage.setItem(ROSTER_KEY, JSON.stringify({ robots, economy, council, seq, development: { ...development, sectors: world.expansionIndex } }));
+    localStorage.setItem(ROSTER_KEY, JSON.stringify({ robots, economy, council, management, seq, development: { ...development, sectors: world.expansionIndex } }));
   } catch {
     // Persistence is an enhancement; the in-memory roster remains authoritative for this session.
   }
@@ -212,6 +213,7 @@ export function restoreRoster(mountBusiness, mountHousing, mountSector) {
   if (Array.isArray(saved?.robots)) {
     if (Number.isSafeInteger(saved.seq)) seq = Math.max(seq, saved.seq);
     restoreEconomy(saved.economy);
+    restoreManagement(saved.management);
     if (mountBusiness) economy.firms.forEach(mountBusiness);
     restoreCouncil(saved.council, mountHousing);
     restoreDevelopment(saved.development, mountSector);

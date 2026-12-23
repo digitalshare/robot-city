@@ -3,7 +3,9 @@ import { council, housing, services, budget, beds, period } from '../town/govern
 import { traffic } from '../town/routing.js';
 import { scenarios } from '../town/emergencies.js';
 import { dispatchRepair, repairBlocker, transit } from '../town/transit.js';
-import { startIncident, economy } from '../town/economy.js';
+import { reportDamage } from '../town/management.js';
+import { initDashboard } from './dashboard.js';
+import { economy } from '../town/economy.js';
 import { persistRoster } from '../town/robots.js';
 import { world } from '../town/world.js';
 
@@ -11,7 +13,8 @@ export function initCouncil(api, close) {
   const el = (id) => document.getElementById('cv-' + id);
   const text = (id, value) => (el(id).textContent = value);
   const refreshDevelopment = initDevelopment(api, close);
-  const pages = { policy: 'policies', planning: 'projects', response: 'emergency' };
+  const refreshDashboard = initDashboard(el);
+  const pages = { health: 'dashboard', policy: 'policies', planning: 'projects', response: 'emergency' };
   for (const tab of Object.keys(pages)) {
     el(tab).onclick = () => {
       for (const [key, panel] of Object.entries(pages)) {
@@ -25,7 +28,7 @@ export function initCouncil(api, close) {
     const button = document.createElement('button');
     button.textContent = plan.name + ' · ' + plan.credits + ' cr + ' + plan.parts + ' parts';
     button.onclick = () => {
-      if (startIncident(site)) persistRoster();
+      if (reportDamage(site)) persistRoster();
       refresh();
     };
     el('scenarios').append(button);
@@ -81,6 +84,7 @@ export function initCouncil(api, close) {
   function refresh() {
     refreshDevelopment();
     refreshEmergency();
+    refreshDashboard();
     const { rate, income, cost, requested } = budget();
     const homes = housing();
     text('next', 'Next vote · ' + Math.ceil(period - (economy.elapsed % period)) + 's');

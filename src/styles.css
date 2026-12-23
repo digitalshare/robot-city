@@ -1234,3 +1234,15 @@ html, body {
 #cv-emergency button:disabled, #cv-vote:disabled { opacity: .5; cursor: default; }
 #cv-projects #cv-decision { color: #7fe6c5; margin-top: 10px; }
 #cv-ballot > div:last-child p { margin-bottom: 0; }
+
+#cv-scores { margin: 12px 0 20px; }
+#cv-scores div { display: grid; grid-template-columns: 105px 1fr 30px; gap: 8px; align-items: center; margin: 10px 0; }
+#cv-scores progress { width: 100%; min-width: 0; height: 10px; accent-color: #64e7c2; }
+#cv-scores strong { text-align: right; color: #77d9fa; }
+#cv-dashboard details { margin-top: 16px; overflow-x: auto; }
+#cv-dashboard summary { cursor: pointer; color: #77d9fa; }
+#cv-dashboard table { width: 100%; text-align: right; font-size: 12px; }
+#cv-dashboard td, #cv-dashboard th { padding: 5px 2px; border-bottom: 1px solid #28455f; }
+#cv-dashboard button:disabled { background: #193d58; color: #bad5eb; cursor: default; }
+#cv-dashboard ol { padding-left: 18px; font-size: 12px; }
+#cv-events:empty::before { content: 'No events yet'; }

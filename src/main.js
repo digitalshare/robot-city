@@ -1,3 +1,4 @@
+import { inspectCity, autoDispatch, restored } from './town/management.js';
 import { scenarios } from './town/emergencies.js';
 import { transit, resumeRepair } from './town/transit.js';
 import { development, buildingDistrict, fundWinner, finishProject, progress } from './town/development.js';
@@ -1484,6 +1485,7 @@ function tick(now) {
   showDamage(economy.incident);
   updateCrowd(dt, now, camera, walk?.driver, vehicles);
   if (damaged && !economy.incident) {
+    restored(damaged.site);
     persistRoster();
     ui.toast(scenarios[damaged.site].name + ' · service restored');
   }
@@ -1494,13 +1496,17 @@ function tick(now) {
     ui.toast(development.report);
   }
   if (convene(constructHousing, welcomeResident)) {
+    inspectCity();
+    if (!damaged && economy.incident) ui.toast(scenarios[economy.incident.site].name + ' · City Hall → Emergencies');
+    // Pay for urgent repairs before the automatic ballot can spend the same parts.
+    autoDispatch();
     if (development.auto && !development.project) {
       const error = voteOnDevelopment();
       if (error) development.report = error;
     }
     if (council.active.includes('housing')) refreshResidents();
     else persistRoster();
-  }
+  } else if (autoDispatch()) persistRoster();
   if (pov) updatePovCamera();
   updateWalk(dt);
 

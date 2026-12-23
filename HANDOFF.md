@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 11
+# Robot City handoff after Milestone 12
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–11 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–12 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -33,4 +33,10 @@ The full `npm run verify` Playwright suite was not rerun. It launches its own se
 
 City Hall → Emergencies offers an opt-in grid outage, factory fire and warehouse flood. See DRIVE.md for costs and effects. Scenario definitions and save validation live in src/town/emergencies.js. The economy stores a single damaged site and suspends its output. The transit simulation shares one van between roadside and repair calls. On reload, resumeRepair reconstructs the paid trip after restoreRoster without repeating the debit. The outdoor loop saves recovery.
 
-Run node --test scripts/emergencies.test.mjs for the five focused regression checks. The full Node suite now has 59 tests. Automatic disasters and concurrent facility incidents are outside this milestone.
+Run node --test scripts/emergencies.test.mjs for the five focused regression checks. Only one facility incident can be active at a time.
+
+## Milestone 12 — Autonomous city management
+
+City Hall → City health adds three independent opt-in switches, facility maintenance, local mayor recommendations and a rolling score history. See DRIVE.md for rules and costs. src/town/management.js manages condition, inspections, scoring and automatic response. src/ui/dashboard.js renders the controls. src/town/robots.js saves management with the roster. Missing fields default to healthy facilities and manual control.
+
+src/main.js inspects after council decisions and retries dispatch outdoors. A successful repair resets condition. Run node --test scripts/management.test.mjs to exercise risk, dispatch contention, priority, reserves, persistence and scores.

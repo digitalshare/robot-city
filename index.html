@@ -341,6 +341,32 @@
           <button id="cv-policy" aria-pressed="true">Budget &amp; housing</button>
           <button id="cv-planning" aria-pressed="false">Development</button>
           <button id="cv-response" aria-pressed="false">Emergencies</button>
+          <button id="cv-health" aria-pressed="false">City health</button>
+        </div>
+        <div id="cv-dashboard" class="cv-columns hidden">
+          <section>
+            <h3>City health · scores out of 100</h3>
+            <div id="cv-scores"></div>
+            <h3>Mayor’s advice</h3>
+            <p id="cv-advice"></p>
+            <label><input id="cv-hazards" type="checkbox">Automatic emergencies</label>
+            <small>Wear every 30s. Storms and low power accelerate damage. At zero, a facility fails.</small>
+            <label><input id="cv-maintenance" type="checkbox">Preventive maintenance</label>
+            <small>Service the weakest facility at 50% or below, once per meeting.</small>
+            <label><input id="cv-dispatch-auto" type="checkbox">Automatic dispatch</label>
+            <small>Send the van when free. Automatic spending keeps 100 cr in reserve.</small>
+          </section>
+          <section>
+            <h3>Facility condition</h3>
+            <p id="cv-stock"></p>
+            <div id="cv-facilities"></div>
+            <small>Service restores 100% condition for 20 cr and 1 part. Use Emergencies to repair damage.</small>
+            <details open><summary>Recent incidents and maintenance</summary><ol id="cv-events"></ol></details>
+            <details><summary>Last 12 council meetings</summary>
+              <table><thead><tr><th>Round</th><th>Health</th><th>Resilience</th><th>Mood</th><th>Wealth</th></tr></thead>
+              <tbody id="cv-history"></tbody></table>
+            </details>
+          </section>
         </div>
         <div id="cv-emergency" class="cv-columns hidden">
           <section>
