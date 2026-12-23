@@ -1255,3 +1255,20 @@ html, body {
 .life-mind summary { color: #91d8ff; cursor: pointer; margin-top: 8px; }
 .life-mind ol { margin: 4px 0; padding-left: 20px; max-height: 132px; overflow-y: auto; }
 .life-mind li { margin: 5px 0; }
+
+.ec-pages .ec-switch { flex-wrap: wrap; }
+#ec-region { grid-template-columns: repeat(2, minmax(0,1fr)); }
+#rg-map { position: relative; height: 220px; overflow: hidden; border-radius: 12px; background: radial-gradient(ellipse at center,#16465a,#081b31); }
+#rg-map svg { width: 100%; height: 100%; position: absolute; inset: 0; }
+#rg-map path { stroke: #5ebfd0; stroke-width: .5; stroke-dasharray: 2 1; fill: none; }
+#rg-map > :is(button,strong,i) { position: absolute; transform: translate(-50%,-50%); white-space: nowrap; }
+#rg-map strong { top: 50%; left: 50%; color: #082533; background: #82f2d3; border-radius: 18px; padding: 7px 12px; }
+#rg-map i { width: 9px; height: 9px; border-radius: 50%; background: #ffd080; box-shadow: 0 0 10px #ffbc59; z-index: 1; }
+#rg-map button, #rg-treaty, #rg-orders button { padding: 8px; color: #d7efff; background: #214969; border: 1px solid #356989; }
+#rg-map button[aria-pressed=true] { border-color: #78f1ce; color: #78f1ce; }
+#rg-orders { display: grid; gap: 5px; margin-bottom: 8px; }
+#ec-region button:disabled { opacity: .55; cursor: default; }
+#rg-terms { white-space: pre-line; }
+#rg-total, #rg-status { color: #78f1ce; }
+#rg-ships p { border-top: 1px solid #28455f; padding-top: 7px; }
+@media(max-width:760px) { #ec-region { grid-template-columns: minmax(0,1fr); } }

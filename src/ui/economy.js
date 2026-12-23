@@ -1,3 +1,4 @@
+import { initRegion } from './region.js';
 import { initBusinesses } from './business.js';
 import { generationRate, economy, goods, quote, trade, importEnergy, powerCapacity } from '../town/economy.js';
 import { world } from '../town/world.js';
@@ -16,6 +17,7 @@ export function initEconomy(api, getConfig, closeDialogs, openRobot) {
   const lot = el('lot');
   const receipt = el('receipt');
   const rows = [];
+  const refreshRegion = initRegion(refresh);
   const refreshBusinesses = initBusinesses(api, getConfig, closeDialogs, refresh);
   let newest;
   let lastRoutes;
@@ -141,6 +143,7 @@ export function initEconomy(api, getConfig, closeDialogs, openRobot) {
       }
     }
     refreshBusinesses();
+    refreshRegion();
     renderShipments();
     if (newest === economy.ledger[0] && el('ledger').childElementCount) return;
     newest = economy.ledger[0];

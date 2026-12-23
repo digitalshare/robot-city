@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 13
+# Robot City handoff after Milestone 14
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–13 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–14 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -46,3 +46,9 @@ src/main.js inspects after council decisions and retries dispatch outdoors. A su
 src/town/intelligence.js stores bounded highlights, decision history, visit counts and the learned break threshold under social.mind. src/town/society.js restores these fields and chooses personal visits. jobs.js records outcomes and management.js broadcasts facility events. Social life shows the resulting profile. Keep the full society object out of optional agent requests.
 
 Run node --test scripts/intelligence.test.mjs for the seven focused tests. All 73 Node tests and the production build passed. Chromium checked the Social life goal response and outage memory across reload. Live provider calls and the full screenshot suite were not run.
+
+## Milestone 14 — Multi-city trade and diplomacy
+
+Economy → Regional trade connects Robot City to three simulated cities. See DRIVE.md for trade and aid terms. src/town/goods.js defines shared goods and capacity. src/town/region.js updates partner stocks, quotes, treaties and shipments. tickEconomy advances shipments and runs the 30-second regional market. The economy save includes region data and defaults to fresh partners for older saves. src/ui/region.js renders the interactive route map and trade controls.
+
+Run node --test scripts/region.test.mjs for seven regional tests. All 80 Node tests and the production build passed. Chromium tested an Ironhaven import across two reloads using an accelerated economy tick. The full screenshot suite was not run.

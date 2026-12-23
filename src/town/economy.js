@@ -1,41 +1,15 @@
 import { restoreIncident, scenarios } from './emergencies.js';
 // All balances are whole credits. Energy is measured in kWh and advances on
 // the same simulation clock as shifts, including when the dashboard is closed.
-export const goods = {
-  supplies: {
-    label: 'Supplies',
-    depot: 'Warehouse & Logistics',
-    capacity: 80,
-    buy: 8,
-    sell: 5,
-    reward: 14,
-    initial: 48,
-  },
-  parts: {
-    label: 'Machine parts',
-    depot: 'Factory',
-    capacity: 60,
-    buy: 14,
-    sell: 10,
-    reward: 23,
-    initial: 32,
-  },
-  medicine: {
-    label: 'Medical kits',
-    depot: 'Hospital',
-    capacity: 40,
-    buy: 20,
-    sell: 15,
-    reward: 32,
-    initial: 24,
-  },
-};
-export const powerCapacity = 120;
+import { goods, powerCapacity } from './goods.js';
+import { newRegion, restoreRegion, advanceRegion } from './region.js';
+export { goods, powerCapacity };
 const period = 10;
 
 export function newEconomy() {
   return {
     incident: null,
+    region: newRegion(),
     credits: 600,
     earned: 0,
     spent: 0,
@@ -77,7 +51,8 @@ export function restoreEconomy(saved) {
     )
   ) {
     for (const key of Object.keys(fresh)) {
-      if (key === 'incident') fresh.incident = restoreIncident(saved.incident);
+      if (key === 'region') fresh.region = restoreRegion(saved.region, saved.elapsed);
+      else if (key === 'incident') fresh.incident = restoreIncident(saved.incident);
       else if (key !== 'firms' && key !== 'prices' && key !== 'upgrades') fresh[key] = saved[key];
     }
     for (const key of Object.keys(goods)) {
@@ -182,7 +157,9 @@ export function tickEconomy(dt) {
     economy.power += generated;
     economy.elapsed = stop;
     if (stop === boundary && economy.productionEnabled) produce();
-    if (stop === boundary && boundary % 30 === 0) reprice();
+    const round = stop === boundary && boundary % 30 === 0;
+    advanceRegion(economy, record, round);
+    if (round) reprice();
   }
 }
 

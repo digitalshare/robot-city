@@ -466,8 +466,35 @@
           <div class="ec-switch" role="group" aria-label="Economic management">
             <button id="ec-market-tab" aria-pressed="true">Market &amp; power</button>
             <button id="ec-business-tab" aria-pressed="false">Businesses &amp; adviser</button>
+            <button id="ec-region-tab" aria-pressed="false">Regional trade</button>
           </div>
           <span id="ec-round"></span>
+        </div>
+        <div class="ec-layout hidden" id="ec-region">
+          <section>
+            <h3>Regional routes</h3>
+            <div id="rg-map" role="group" aria-label="Select a neighboring city">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M50 50L22 20 M50 50L78 20 M50 50L50 82"/>
+              </svg>
+              <strong>Robot City</strong>
+            </div>
+            <p id="rg-total"></p>
+            <div id="rg-ships"></div>
+            <small>One shipment per route. Imports wait for storage. Exports pay on arrival.</small>
+          </section>
+          <section>
+            <h3 id="rg-name"></h3>
+            <p id="rg-profile"></p>
+            <p id="rg-relations"></p>
+            <button id="rg-treaty"></button>
+            <p id="rg-advice"></p>
+            <label>Shipment <select id="rg-item"></select></label>
+            <p id="rg-stock"></p>
+            <div id="rg-orders"></div>
+            <small id="rg-terms"></small>
+            <p role="status" id="rg-status"></p>
+          </section>
         </div>
         <div class="ec-layout hidden" id="ec-business">
           <section>

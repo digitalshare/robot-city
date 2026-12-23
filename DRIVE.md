@@ -150,3 +150,24 @@ Open **Robots → select a robot → Social life**. Personal goal shows current 
 - Each robot saves six recent decisions and 24 highlights, including friendship conversations, first visits, work milestones and emergency reports. Timestamps use elapsed outdoor seconds. Older city saves start with empty highlights and the default threshold.
 
 The simulation uses local rules. Ordinary chat can use the configured agent service. The browser excludes highlights, decision history, visit counts and notes from the agent context. Chat messages you send directly still go to the configured service unless handled by a local command. The browser profile stores these records locally. **Forget notes** clears notes only.
+
+## Multi-city trade and diplomacy
+
+Open **Economy → Regional trade** and select a city on the route map. Each city runs a local economy with its own treasury, inventory and relationship with Robot City. The ambassador uses local rules to explain supply needs. No network or model is required.
+
+| City | Produces | Needs | Transit time | Freight |
+| --- | --- | --- | ---: | ---: |
+| Ironhaven | Machine parts | Energy | 20 s | 4 cr |
+| Verdantia | Supplies and energy | Medical kits | 30 s | 6 cr |
+| Nexus Prime | Medical kits | Machine parts | 40 s | 8 cr |
+
+Every 30 outdoor seconds each partner earns 20 credits up to 1,000. It consumes one lot of its preferred input to produce two lots of each specialty. Without that input it produces one lot of each. Partner storage holds 12 lots per item. Specialties cost less to import, partners pay more for preferred inputs and low stock raises quotes.
+
+Choose five units of goods or 10 kWh of energy. Each city has one route and all three can run simultaneously. The amber dot tracks cargo. Travel pauses indoors and while the app is closed. Prices lock at dispatch. Payments, inventory, trust and shipments share the city save.
+
+- **Import** pays the full price including freight immediately. If local storage fills during transit, cargo waits on its route until the entire lot fits. Sell stock or use energy to make room.
+- **Export** withdraws stock and freight immediately. The buyer sets aside the quoted payment for delivery. Outgoing energy must leave 10 kWh for charging.
+- **Send aid** donates a lot to a partner with at most two lots of that item. You pay freight and earn 15 trust on arrival. A regular trade earns 5.
+- **Sign treaty** at 40 trust to halve future freight. Each partner starts at 30. A treaty with 60 trust creates an alliance. During a local facility emergency, **Request aid** spends 10 trust for free inbound cargo from an ally with at least four lots of the selected item.
+
+Net trade is the sum of regional payments received minus purchases and freight paid. Review individual charges and deliveries in **Market & power → Transactions**.
