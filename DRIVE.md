@@ -111,3 +111,19 @@ Each robot uses a local scoring rule to choose among affordable projects. Housin
 Every project leaves at least 100 credits in the treasury at funding. Materials come from the same inventory as shipments and trade. If a vote stalls, check the ballot for shortages and use Economy to replenish stock. A funded project finishes even if stock runs low afterward.
 
 Use **Visit construction site** to watch assembly. Crews, roads and upgrade effects activate at completion. The roster save includes the current project, paid costs, completed upgrades and connected neighborhoods. The original **Expand** shortcut still connects a neighborhood immediately at no cost. It pauses during neighborhood construction so the same sector cannot open twice.
+
+## City resilience and emergency management
+
+Open **City Hall → Emergencies** and choose a scenario. Incidents are opt-in, including during storms. Starting one damages the facility immediately. Only one facility can be damaged at a time. **View damaged facility** takes you to its location on the map.
+
+| Scenario | Interrupted service | Credits | Machine parts | Work on site |
+| --- | --- | ---: | ---: | ---: |
+| Grid outage | Power generation | 60 | 3 | 12 s |
+| Factory fire | Machine parts production | 45 | 2 | 10 s |
+| Warehouse flood | Supplies production | 35 | 1 | 8 s |
+
+During an outage, stored energy still powers charging and production. Production preserves the last 10 kWh for charging. Turn off production or import power in Economy to stretch the reserve. Grid support still works. Existing inventory is safe and trade remains open, including purchases of parts while the factory is down.
+
+**Dispatch crew** pays once from the treasury and stock. If the rescue van is on a roadside call, wait for it to finish and retry. During repairs the van cannot take another call. Follow it in Transport as it drives along the inner lane to the damaged facility. Travel time depends on distance, traffic obstructions and weather. Work starts on arrival. The facility automatically resumes service with all its upgrades intact.
+
+Repairs use outdoor simulation time. The city save retains damage, payment status, van position and work completed. Ordinary roadside calls still reset on reload. Check Economy → Transactions for incident reports, payments and restoration.

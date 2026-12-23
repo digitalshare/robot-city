@@ -340,6 +340,25 @@
         <div class="ec-switch" id="cv-tabs" role="group" aria-label="City Hall pages">
           <button id="cv-policy" aria-pressed="true">Budget &amp; housing</button>
           <button id="cv-planning" aria-pressed="false">Development</button>
+          <button id="cv-response" aria-pressed="false">Emergencies</button>
+        </div>
+        <div id="cv-emergency" class="cv-columns hidden">
+          <section>
+            <h3>Simulate an emergency</h3>
+            <p>Start one incident at a time. Damage interrupts service until the rescue crew completes repairs.</p>
+            <div id="cv-scenarios"></div>
+            <small id="cv-reserves"></small>
+          </section>
+          <section>
+            <h3 id="cv-incident"></h3>
+            <p id="cv-impact"></p>
+            <div id="cv-repair" class="hidden">
+              <progress id="cv-restored" max="1" aria-label="Repair progress"></progress>
+              <p id="cv-crew" role="status"></p>
+              <button id="cv-dispatch">Dispatch repair crew</button>
+              <button id="cv-locate">View damaged facility ↗</button>
+            </div>
+          </section>
         </div>
         <div id="cv-projects" class="hidden">
           <div class="cv-columns">

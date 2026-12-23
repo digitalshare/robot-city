@@ -1,3 +1,5 @@
+import { scenarios } from './town/emergencies.js';
+import { transit, resumeRepair } from './town/transit.js';
 import { development, buildingDistrict, fundWinner, finishProject, progress } from './town/development.js';
 import { initConstruction, projectLocation } from './town/construction.js';
 import { societyReport, setSocietyTime } from './town/society.js';
@@ -102,6 +104,7 @@ const updateAtmosphere = initAtmosphere(scene, sun, terrain.water);
 // Every building staffs a crew, and the crew that is not on duty inside a room walks the streets.
 // Restore saved robot identities before seeding so a project restart keeps each robot's agent key.
 restoreRoster(mountBusiness, mountHousing, mountSector);
+resumeRepair(transit);
 const construction = initConstruction(scene);
 construction.update();
 if (world.expansionIndex || economy.firms.length || council.blocks.length) {
@@ -255,6 +258,15 @@ function makeMarker(color) {
   g.visible = false;
   scene.add(g);
   return g;
+}
+
+const damageMarker = makeMarker(0xff704d);
+function showDamage(job) {
+  damageMarker.visible = !!job;
+  if (!job) return;
+  const facility = defById(job.site);
+  damageMarker.position.set(facility.pos[0], 0.09, facility.pos[1]);
+  damageMarker.scale.setScalar((facility.footprint + 1) / PROBE_RADIUS);
 }
 
 function setMarkerColor(g, ok) {
@@ -1467,8 +1479,14 @@ function tick(now) {
 
   // the interior branch returned above, so the street crowd is the only walkers running here
   setSocietyTime(updateAtmosphere(camera, dt));
+  const damaged = economy.incident;
   const vehicles = updateTransit(dt, walk?.driver, camera);
+  showDamage(economy.incident);
   updateCrowd(dt, now, camera, walk?.driver, vehicles);
+  if (damaged && !economy.incident) {
+    persistRoster();
+    ui.toast(scenarios[damaged.site].name + ' · service restored');
+  }
   construction.update();
   if (development.project && progress() >= 1 && finishProject(() => openDistrict(construction.site))) {
     construction.update();

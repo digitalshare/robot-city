@@ -1,3 +1,4 @@
+import { restoreIncident, scenarios } from './emergencies.js';
 // All balances are whole credits. Energy is measured in kWh and advances on
 // the same simulation clock as shifts, including when the dashboard is closed.
 export const goods = {
@@ -34,6 +35,7 @@ const period = 10;
 
 export function newEconomy() {
   return {
+    incident: null,
     credits: 600,
     earned: 0,
     spent: 0,
@@ -75,7 +77,8 @@ export function restoreEconomy(saved) {
     )
   ) {
     for (const key of Object.keys(fresh)) {
-      if (key !== 'firms' && key !== 'prices' && key !== 'upgrades') fresh[key] = saved[key];
+      if (key === 'incident') fresh.incident = restoreIncident(saved.incident);
+      else if (key !== 'firms' && key !== 'prices' && key !== 'upgrades') fresh[key] = saved[key];
     }
     for (const key of Object.keys(goods)) {
       const change = saved.prices?.[key];
@@ -153,6 +156,18 @@ export function trade(key, side, quantity, expectedPrice) {
   return null;
 }
 
+export function startIncident(site) {
+  if (economy.incident || !Object.hasOwn(scenarios, site)) return false;
+  economy.incident = { site, position: null, service: 0 };
+  record(scenarios[site].name + ' · damage reported');
+  return true;
+}
+
+export function generationRate() {
+  if (economy.incident?.site === 'power') return 0;
+  return economy.upgrades.includes('grid') ? 24 : 15;
+}
+
 export function tickEconomy(dt) {
   if (!Number.isFinite(dt) || dt <= 0) return;
   const end = economy.elapsed + dt;
@@ -161,7 +176,7 @@ export function tickEconomy(dt) {
     const stop = Math.min(end, boundary);
     const generated = Math.min(
       powerCapacity - economy.power,
-      (stop - economy.elapsed) * (economy.upgrades.includes('grid') ? 0.4 : 0.25),
+      (stop - economy.elapsed) * (generationRate() / 60),
     );
     economy.generated += generated;
     economy.power += generated;
@@ -174,6 +189,8 @@ export function tickEconomy(dt) {
 function produce() {
   // Keep the last 10 kWh for charging. Each depot can make one unit per cycle.
   for (const [key, item] of Object.entries(goods)) {
+    const site = economy.incident?.site;
+    if ((site === 'factory' && key === 'parts') || (site === 'warehouse' && key === 'supplies')) continue;
     if (economy.stock[key] >= item.capacity || economy.power < 10.5) continue;
     const limit = key === 'parts' && economy.upgrades.includes('factory') ? 2 : 1;
     const units = Math.min(limit, item.capacity - economy.stock[key], Math.floor((economy.power - 10) * 2));

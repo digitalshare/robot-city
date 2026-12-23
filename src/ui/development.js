@@ -6,15 +6,6 @@ import { world } from '../town/world.js';
 export function initDevelopment(api, close) {
   const el = (id) => document.getElementById('cv-' + id);
   const text = (id, value) => (el(id).textContent = value);
-  function page(show) {
-    el('projects').classList.toggle('hidden', !show);
-    el('policies').classList.toggle('hidden', show);
-    el('planning').setAttribute('aria-pressed', String(show));
-    el('policy').setAttribute('aria-pressed', String(!show));
-    refresh();
-  }
-  el('planning').onclick = () => page(true);
-  el('policy').onclick = () => page(false);
   el('evolve').onchange = () => {
     development.auto = el('evolve').checked;
     persistRoster();

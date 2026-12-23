@@ -1,5 +1,5 @@
 import { initBusinesses } from './business.js';
-import { economy, goods, quote, trade, importEnergy, powerCapacity } from '../town/economy.js';
+import { generationRate, economy, goods, quote, trade, importEnergy, powerCapacity } from '../town/economy.js';
 import { world } from '../town/world.js';
 import { persistRoster } from '../town/robots.js';
 
@@ -122,7 +122,7 @@ export function initEconomy(api, getConfig, closeDialogs, openRobot) {
     el('meter').value = economy.power;
     write('gen', kWh(economy.generated));
     write('charging', kWh(economy.charging));
-    write('generation-rate', 'Generates up to ' + (economy.upgrades.includes('grid') ? 24 : 15) + ' kWh per minute.');
+    write('generation-rate', 'Generates up to ' + generationRate() + ' kWh per minute.');
     write('output-rate', 'Every 10 seconds each depot makes one unit at 0.5 kWh each. ' +
       (economy.upgrades.includes('factory') ? 'The annex can make a second part. ' : '') + 'Charging reserve · 10 kWh.');
     write('production', kWh(economy.production));

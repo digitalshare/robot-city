@@ -1223,14 +1223,14 @@ html, body {
 #life-help { color: #a9c2d8; font-size: 11px; line-height: 1.45; }
 
 /* City Hall development vote */
-#cv-tabs { margin-top: 14px; }
+#cv-tabs { margin-top: 14px; flex-wrap: wrap; }
 #cv-tabs button { background: transparent; color: #a8c8df; font-weight: 600; }
 #cv-tabs [aria-pressed=true] { background: #214969; color: white; }
 #cv-ballot > div, #cv-site { border-top: 1px solid #36536c; padding-top: 12px; }
 #cv-ballot > div > div { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
 #cv-ballot span { font-size: 12px; }
-#cv-projects progress { display: block; width: 100%; accent-color: #58e1bd; height: 8px; margin: 7px 0; }
+#cv-restored, #cv-projects progress { display: block; width: 100%; accent-color: #58e1bd; height: 8px; margin: 7px 0; }
 #cv-projects progress[hidden] { display: none; }
-#cv-vote:disabled { opacity: .5; cursor: default; }
+#cv-emergency button:disabled, #cv-vote:disabled { opacity: .5; cursor: default; }
 #cv-projects #cv-decision { color: #7fe6c5; margin-top: 10px; }
 #cv-ballot > div:last-child p { margin-bottom: 0; }
