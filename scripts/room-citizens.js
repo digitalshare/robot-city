@@ -1,7 +1,7 @@
-import { citizens, dayOf, dayLength, greetingError } from '../src/room-citizens.js';
+import { apartments, citizens, profileOf, dayOf, dayLength, greetingError } from '../src/room-citizens.js';
 import { goods, record } from '../src/town/economy.js';
 
-const pier = i => (i - 1) * 5;
+const pier = i => [-5, 0, 5, -10, 10, -15, 15, -20, 20][i];
 
 export function initCitizens(city) {
   city.citizens ??= citizens.map((profile, i) => ({
@@ -21,24 +21,28 @@ export function greet(city, name, player, target) {
 }
 
 function destination(city, profile, i) {
+  const lot = apartments.find(a => a.id === city.citizens[i].home);
+  const offset = i < 3 ? 0 : (i - 2) * 1.6;
+  const unit = lot && city.citizens.filter(b => b.home === lot.id).indexOf(city.citizens[i]);
+  const home = lot ? Math.sign(lot.pos[0]) * 16 + (unit - 1) * 2 : -105 + pier(i);
   const time = city.elapsed % dayLength;
   if (time < 40) return [pier(i), 'South pier'];
-  if (time >= 200) return [-105 + pier(i), 'Home'];
-  if (time >= 150) return [profile.breakAt, profile.leisure];
+  if (time >= 200) return [home, 'Home'];
+  if (time >= 150) return [profile.breakAt + offset, profile.leisure];
   const incident = city.incident?.site;
   if ((profile.key === 'parts' && incident === 'factory') ||
       (profile.key === 'medicine' && incident === 'sports'))
     return [pier(i), 'Sheltering at the pier'];
   if (!city.productionEnabled || city.power < 10.5)
-    return [-105 + pier(i), 'Off duty at home'];
+    return [home, 'Off duty at home'];
   if (city.stock[profile.key] >= goods[profile.key].capacity)
-    return [profile.breakAt, profile.leisure + ' · stock full'];
-  return [profile.work, profile.workplace];
+    return [profile.breakAt + offset, profile.leisure + ' · stock full'];
+  return [profile.work + offset, profile.workplace];
 }
 
 export function tickCitizens(city) {
   city.citizens.forEach((bot, i) => {
-    const profile = citizens[i];
+    const profile = profileOf(bot);
     const [goal, activity] = destination(city, profile, i);
     const delta = ((goal - bot.bearing + 540) % 360) - 180;
     if (Math.abs(delta) > 4) {

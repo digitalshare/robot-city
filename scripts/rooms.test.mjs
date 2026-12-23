@@ -373,3 +373,40 @@ test('shared citizens accept one greeting and resume the commute after a server 
   assert.equal(shift.citizens[0].bonus, false);
   await third.close();
 });
+
+test('competing housing orders spend once and a new job survives a restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const { code } = a.initial;
+  const b = await first.connect('Bo', code);
+  await a.next();
+  const order = { type: 'housing', key: 'willow', revision: 0 };
+  a.send(order);
+  b.send(order);
+  const paid = (await a.next()).city;
+  assert.deepEqual((await b.next()).city, paid);
+  assert.equal(paid.credits, 450);
+  const loser = paid.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  await first.close();
+
+  const second = await start(t, file, 30);
+  const c = await second.connect('Bo', code);
+  assert.deepEqual(c.initial.city, paid);
+  const moved = (await c.next(m => m.city?.citizens.length === 4)).city;
+  assert.equal(moved.citizens[3].home, 'willow');
+  const job = moved.citizens[3].job === 'medicine' ? 'parts' : 'medicine';
+  c.send({ type: 'assign', target: 'Iris', job, revision: moved.revision });
+  const assigned = (await c.next(m => m.city?.citizens[3].job === job)).city;
+  assert.equal(assigned.ledger[0].actor, 'Bo');
+  await second.close();
+  const third = await start(t, file);
+  const d = await third.connect('Ada', code);
+  assert.equal(d.initial.city.citizens[3].job, job);
+  assert.equal(d.initial.city.citizens[3].home, 'willow');
+  assert.equal(d.initial.city.housing.willow.open, true);
+  await third.close();
+});

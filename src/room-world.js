@@ -1,4 +1,5 @@
-import { citizens, location as citizenPoint } from './room-citizens.js';
+import { buildApartments } from './room-apartments.js';
+import { apartments, profileOf, location as citizenPoint } from './room-citizens.js';
 import { calls, radius } from './room-rescue.js';
 import { sites } from './room-sites.js';
 import { construction } from './room-buildings.js';
@@ -22,7 +23,7 @@ function populate(scene, seed) {
   buildTerrain(scene);
   buildRoads(scene);
   buildBuildings(scene);
-  world.buildings.push(...sites);
+  world.buildings.push(...sites, ...apartments);
   buildVegetation(scene);
   const coast = initFrontierView(scene);
   const islands = generateIslands(seed);
@@ -85,21 +86,27 @@ export function createWorld(seed, name) {
   beacon.visible = false;
   scene.add(beacon);
   const actors = new Map();
-  const locals = citizens.map(profile => {
+  const locals = [];
+  const housing = buildApartments(scene);
+  function addResident(profile) {
     const group = new THREE.Group();
     buildFleetMesh(group, profile.model, profile.color, true);
     group.scale.setScalar(1.45);
     scene.add(group);
     const badge = document.createElement('span');
     badge.className = 'local';
-    badge.textContent = profile.name + ' · ' + profile.job;
+
     document.getElementById('badges').append(badge);
     return { group, badge };
-  });
+  }
 
-  function residents(bots) {
+  function residents(bots, blocks) {
+    housing(blocks);
     bots.forEach((bot, i) => {
-      const actor = locals[i];
+      const profile = profileOf(bot);
+      const actor = locals[i] ??= addResident(profile);
+      actor.label = profile.name + ' · ' + profile.job;
+      actor.badge.textContent = overhead ? profile.name : actor.label;
       const { x, z } = citizenPoint(bot.bearing);
       if (!actor.target) actor.group.position.set(x, 0.12, z);
       if (actor.target && (x !== actor.target.x || z !== actor.target.z))
@@ -124,7 +131,7 @@ export function createWorld(seed, name) {
     scene.add(group);
     const badge = document.createElement('span');
     badge.textContent = p.name + (p.name === name ? ' · You' : '');
-    if (p.name === name) badge.style.marginTop = 'var(--self-offset, 0px)';
+
     badge.style.borderColor = p.color;
     document.getElementById('badges').append(badge);
     actors.set(p.name, { group, robot, vehicle, badge });
@@ -178,13 +185,25 @@ export function createWorld(seed, name) {
     else camera.position.set(x - Math.sin(yaw) * back, back * 0.65, z - Math.cos(yaw) * back);
     camera.lookAt(x, 1, z);
     camera.updateMatrixWorld();
+    const placed = [];
+    const width = viewport.clientWidth, height = viewport.clientHeight;
     for (const { group, badge } of [...actors.values(), ...locals]) {
       point.copy(group.position);
       point.y += 1.85;
       point.project(camera);
-      badge.hidden = Math.abs(point.z) > 1 || group.position.distanceTo(self.group.position) > (badge.className === 'local' ? 32 : 65);
-      badge.style.left = (point.x + 1) * 50 + '%';
-      badge.style.top = (1 - point.y) * 50 + '%';
+      const local = badge.className === 'local';
+      badge.hidden = Math.abs(point.z) > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1 ||
+        group.position.distanceTo(self.group.position) > (local ? 32 : 65);
+      if (badge.hidden) continue;
+      const left = (point.x + 1) * width / 2;
+      let top = (1 - point.y) * height / 2;
+      const half = (local ? 4 : 5) * badge.textContent.length + 11;
+      while (placed.some(p => Math.abs(left - p.left) < half + p.half && Math.abs(top - p.top) < 28))
+        top -= 28;
+      badge.hidden = top < 26;
+      if (!badge.hidden) placed.push({ left, top, half });
+      badge.style.left = left + 'px';
+      badge.style.top = top + 'px';
     }
     if (beacon.visible) glow.opacity = 0.55 + 0.22 * Math.sin(now / 340);
     renderer.render(scene, camera);
@@ -202,12 +221,14 @@ export function createWorld(seed, name) {
     },
     toggle() {
       overhead = !overhead;
-      viewport.style.setProperty('--self-offset', overhead ? '-28px' : '0px');
+      locals.forEach(actor => {
+        actor.badge.textContent = overhead ? actor.label.split(' · ')[0] : actor.label;
+      });
       return overhead;
     },
     destroy() {
       renderer.setAnimationLoop(null);
-      viewport.style.removeProperty('--self-offset');
+
       resize.disconnect();
       dispose(scene);
       renderer.dispose();

@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 21
+# Robot City handoff after Milestone 22
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–21 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–22 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -108,3 +108,11 @@ src/room-citizens.js defines the three workers, shared positions and greeting ru
 src/room-world.js interpolates the workers separately from player avatars. They use nonblocking stops on the ring sidewalk near their destinations. They stay outdoors. No external AI service is required.
 
 All 116 Node tests and the production build passed. Vite flagged large bundles. Run node --test scripts/room-citizens.test.mjs scripts/rooms.test.mjs for shifts, resource limits, concurrent greetings and restart recovery. Two Chromium clients saw the shared greeting and commute, and a reload preserved the bonus. The full screenshot suite was not run.
+
+## Milestone 22 — Dynamic population and housing
+
+scripts/room-housing.js handles shared funding, construction deadlines, immigration and job changes. src/room-citizens.js defines apartment lots, newcomer identities, workforce profiles and satisfaction. Existing rooms start with no funded blocks. SQLite stores city.housing and the expanded citizen roster with the economy. Capacity is nine including the three founders. Immigration pauses at low satisfaction. Residents stay in the city.
+
+src/room-apartments.js renders reserved lots, frames and completed blocks. The room server reserves both footprints before construction. Residents use outdoor stops near their homes and jobs. Player slots remain separate. Run node --test scripts/room-housing.test.mjs scripts/rooms.test.mjs to check funding, demand, service recovery, route clearance, assignments and restart persistence.
+
+All 121 Node tests passed. The production build passed with the large chunk warning. Two Chromium clients verified apartment construction, a shared arrival and reassignment after reload. The full screenshot suite was not run.

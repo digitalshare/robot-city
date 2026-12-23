@@ -193,7 +193,7 @@ The shared dashboard remains available below the streets. Public works change th
 
 ### Meet the locals
 
-Three autonomous robots share the multiplayer streets. Enter the 3D city and find **Meet the locals** below the street view to see their activities, distances and lifetime production. They travel along the outside of the ring road. They do not occupy player slots or block vehicles.
+Each room starts with three autonomous robots and can grow to nine. Enter the 3D city and find **Meet the locals** below the street view to see their activities, distances and lifetime production. They travel along the outside of the ring road. They do not occupy player slots or block vehicles.
 
 | Citizen | Job | Output | Favorite stop |
 | --- | --- | --- | --- |
@@ -204,6 +204,16 @@ Three autonomous robots share the multiplayer streets. Enter the 3D city and fin
 A day lasts four minutes while the room is occupied. The robots head to the south pier for the first 40 seconds, commute to work, take a break at 150 seconds and head home at 200 seconds. At work they can produce a unit every 30 seconds on the city clock. Each unit consumes 0.5 kWh and leaves at least 10 kWh in reserve. Full storage sends workers on break. Paused production or low reserves send them home. Bolt shelters during factory fires and Luma shelters during stadium emergencies.
 
 Within 14 m, choose **Say hello**. The robot replies to you by name and queues one extra unit for the next production opportunity with enough space and power for both units. Each robot accepts one greeting per day across the room. Pending bonuses carry over and cannot stack. Everyone sees the response. The room saves the greeter’s display name, work progress and positions when players leave.
+
+### Housing and immigration
+
+Open **South pier apartments** and choose **Build** beside Willow Court or Coral House. Each block costs 150 credits, 8 supplies and 5 parts. Keep 100 credits in reserve. Construction takes 12 seconds of occupied room time. Both blocks can be built at once. Use the overhead view near the south pier to watch the frames become finished apartments.
+
+Each completed building adds three homes. Every 20 seconds on the room clock, one new resident arrives if a finished home is free and average satisfaction is at least 65%. Existing residents stay if conditions worsen. Arrivals resume automatically when conditions improve.
+
+Each resident starts at 90% satisfaction. Low power (below 25 kWh), an active emergency and low stock (below 10 supplies or 5 medical kits) each subtract 30 points. Paused production subtracts 15. A greeting adds 10 for that resident until the end of the day. The dashboard shows the rounded average and current problems.
+
+Newcomers join the least staffed workplace. Ties favor the product with the lowest percentage of storage filled. Use the job selector in **Meet the locals** to reassign any newcomer. The original three keep their specialties. A change redirects the worker on the next simulation tick and preserves their home, identity, output history and queued bonus.
 
 ### Build together
 

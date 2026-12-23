@@ -77,3 +77,7 @@ li { color:#edf8ff }
 #locals span:last-child { color:#88ebce; }
 #badges span.local { background:#113a3c; border-color:#6cead3; font-weight:500; font-size:11px; }
 #greeting { color:#ffce83; }
+#housing { margin-top:14px; background:linear-gradient(115deg,#133e46,#10263d); }
+#arrival { color:#8df2dc; margin:6px 0; }
+#lots button:enabled { background:#68e6c3; color:#082437; }
+#locals select { max-width:100%; }

@@ -1,3 +1,4 @@
+import { assign, buildHousing, tickHousing } from './room-housing.js';
 import { initCitizens, greet, tickCitizens } from './room-citizens.js';
 import { roles } from '../src/room-rescue.js';
 import { rescue, expireCall } from './room-rescue.js';
@@ -11,6 +12,8 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player) {
   switch (action.type) {
+    case 'housing': return buildHousing(city, action.key);
+    case 'assign': return assign(city, action.target, action.job);
     case 'greet': return greet(city, name, player, action.target);
     case 'dispatch':
     case 'respond':
@@ -147,7 +150,8 @@ export function attachRooms(server, filename, interval = 1000) {
     } else {
       const project = city.project;
       advance(city);
-      if (expireCall(city) || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
+      const changed = tickHousing(city);
+      if (expireCall(city) || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
     }
     const next = JSON.stringify(city);
     if (!update.run(next, room.code, room.saved).changes) {

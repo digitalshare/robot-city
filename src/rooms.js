@@ -1,4 +1,5 @@
-import { citizens, dayLength, dayOf, greetingError, location as citizenPoint } from './room-citizens.js';
+import { apartments, arrivalPeriod, housingPlan, housingError, minimumApproval, population,
+  conditions, satisfaction, profileOf, citizens, dayLength, dayOf, greetingError, location as citizenPoint } from './room-citizens.js';
 import { calls, duration, radius, roles, responseError } from './room-rescue.js';
 import { sites, missionError } from './room-sites.js';
 import { openSession, closeSession, receive, syncWorld } from './room-controls.js';
@@ -57,31 +58,78 @@ for (const key of ['grid', 'factory']) {
 }
 
 let me, playerName;
-const neighbors = citizens.map(profile => {
-  const { node, detail } = row('locals', profile.name + ' · ' + profile.job);
+const neighbors = [];
+const lots = apartments.map(lot => {
+  const { node, detail } = row('lots', lot.name);
+  const button = document.createElement('button');
+  button.id = 'build-' + lot.id;
+  button.onclick = () => send({ type: 'housing', key: lot.id });
+  node.append(button);
+  return { lot, detail, button };
+});
+const plan = housingPlan;
+text('housing-plan', plan.units + ' homes per block · ' + plan.cost + ' cr · ' + plan.supplies +
+  ' supplies · ' + plan.parts + ' parts · ' + plan.duration + 's to build. Keep 100 cr in reserve.');
+
+function renderHousing() {
+  const { capacity, approval } = population(city);
+  const issues = conditions(city).issues;
+  text('population', city.citizens.length + ' / ' + capacity + ' residents · ' + approval + '% satisfied');
+  const status = city.citizens.length === capacity ? 'All finished homes occupied' :
+    approval < minimumApproval ? 'Arrivals paused · Need ' + minimumApproval + '% satisfaction' :
+    'Next resident in ' + (arrivalPeriod - city.elapsed % arrivalPeriod) + 's';
+  text('arrival', [status, ...issues].join(' · '));
+  for (const { lot, button, detail } of lots) {
+    const block = city.housing?.[lot.id];
+    const error = housingError(city, lot.id);
+    button.disabled = !!error;
+    button.textContent = block ? (block.open ? 'Open' : block.due - city.elapsed + 's left') : (error || 'Build');
+    const names = city.citizens.filter(b => b.home === lot.id).map(b => b.name);
+    detail.textContent = !block ? 'Available lot' : !block.open ? 'Under construction' :
+      names.length + '/' + plan.units + ' occupied · ' + (names.join(', ') || 'Awaiting arrivals');
+  }
+  if (neighbors.length > city.citizens.length) {
+    el('locals').replaceChildren();
+    neighbors.length = 0;
+  }
+}
+
+function neighbor(bot) {
+  const profile = profileOf(bot);
+  const home = apartments.find(a => a.id === bot.home);
+  const { node, detail } = row('locals', profile.name + ' · ' + (home?.name ?? profile.job));
   node.style.setProperty('--tint', profile.color);
   const reply = document.createElement('span');
   detail.after(reply);
   const button = document.createElement('button');
-  button.id = 'greet-' + profile.model;
+  button.id = 'greet-' + (bot.home ? bot.name : profile.model);
+  const select = document.createElement('select');
+  if (bot.home) {
+    select.setAttribute('aria-label', 'Job for ' + bot.name);
+    for (const job of citizens) select.add(new Option(job.job, job.key));
+    select.onchange = () => send({ type: 'assign', target: bot.name, job: select.value });
+    node.append(select);
+  }
   button.onclick = () => send({ type: 'greet', target: profile.name });
   node.append(button);
-  return { button, detail, reply };
-});
+  return { button, detail, reply, select };
+}
 
 function renderCitizens() {
   const t = city.elapsed % dayLength;
   const phase = t < 40 ? 'Morning' : t < 150 ? 'Work shift' : t < 200 ? 'Leisure' : 'Night';
   text('day', 'Day ' + dayOf(city) + ' · ' + phase);
   city.citizens.forEach((bot, i) => {
-    const { button, detail, reply } = neighbors[i];
+    const profile = profileOf(bot);
+    const { button, detail, reply, select } = neighbors[i] ??= neighbor(bot);
+    if (bot.home && select.value !== bot.job) select.value = bot.job;
     const { x, z } = citizenPoint(bot.bearing);
     const metres = me ? Math.ceil(Math.hypot(x - me.x, z - me.z)) + ' m · ' : '';
-    detail.textContent = metres + bot.activity + ' · ' + bot.produced + ' units made';
+    detail.textContent = metres + bot.activity + ' · ' + bot.produced + ' units made · ' + satisfaction(city, bot) + '% satisfied';
     const error = greetingError(city, bot, me);
     button.disabled = !!error;
     button.textContent = error || 'Say hello';
-    reply.textContent = bot.bonus ? '“Thanks, ' + bot.friend + '! ' + citizens[i].greeting + '”' :
+    reply.textContent = bot.bonus ? '“Thanks, ' + bot.friend + '! ' + profile.greeting + '”' :
       bot.greeted === dayOf(city) ? 'Extra work completed for ' + bot.friend : '';
   });
 }
@@ -244,7 +292,8 @@ form.onsubmit = event => {
       }, renderMissions);
     }
     city = msg.city;
-    syncWorld(city.sites, city.incident, city.citizens);
+    syncWorld(city.sites, city.incident, city.citizens, city.housing);
+    renderHousing();
     el('role').value = msg.roles[name];
     renderMissions(me);
     el('lobby').hidden = true;
