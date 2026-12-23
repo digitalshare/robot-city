@@ -1,3 +1,5 @@
+import { decide, destinations, highlight, intelligenceReport, mind, restoreMind } from './intelligence.js';
+import { scenarios } from './emergencies.js';
 import { hashId } from './spaces.js';
 import { world } from './world.js';
 import { economy } from './economy.js';
@@ -58,6 +60,7 @@ export function restoreSocial(rec, validIds) {
   delete rec.social;
   if (!saved) return;
   const social = life(rec);
+  if (saved.mind) social.mind = restoreMind(saved.mind);
   const list = (x) => (Array.isArray(x) ? x : []);
   for (const link of list(saved.links)) {
     if (
@@ -151,9 +154,16 @@ export function meetNearby(walkers, at = economy.elapsed) {
     const text = speaker.name + ' asked “' + question + '” ' + listener.name + ' replied “' + reply + '”';
     remember(first, text);
     remember(second, text);
+    if (count === 2 || count === 5) {
+      const level = count === 2 ? 'Became friends with ' : 'Became close friends with ';
+      highlight(first, level + second.name + '. ' + text);
+      highlight(second, level + first.name + '. ' + text);
+    }
   }
 }
 function conversation(topic, listener, count) {
+  const site = economy.incident?.site;
+  if (site) return ['Any news?', scenarios[site].name + ' at ' + building(site).name + '. Check City Hall.'];
   const job = listener.job;
   if (!job || count === 1) return [topic.question, topic.answer];
   if (job.station)
@@ -192,23 +202,55 @@ function preference(rec) {
   const period = routine();
   if (period === 'Morning') return { reason: 'Morning work shift' };
   if (period === 'Night') return { to: rec.home, reason: 'Return home' };
+  if (economy.incident) return { reason: 'Stay on shift during ' + scenarios[economy.incident.site].name };
   if (period === 'Evening' || trait.name === 'Neighbor') {
     const friend = contacts(rec).find(
       (l) => l.count >= 2 && l.robot.home !== rec.home && building(l.robot.home),
     );
-    if (friend) return { to: friend.robot.home, reason: 'Stop by ' + friend.robot.name + '’s home' };
+    if (friend) return { to: friend.robot.home, reason: 'Visit a friend', friend: true };
+  }
+  if (trait.name === 'Explorer') {
+    const { visits } = mind(rec);
+    const options = destinations.filter(id => building(id) && graphNode('b:' + id));
+    options.sort((a, b) => visits[a] - visits[b]);
+    if (options.length) return { to: options[0], reason: visits[options[0]] ? 'Revisit a less familiar place' : 'Explore a new venue' };
   }
   return { to: trait.place, reason: trait.activity };
 }
 export function chooseVisit(rec) {
   const job = rec.job;
-  if (job.contract || job.station || job.cargo || job.battery < 38 || job.completed % 2 === 0) return null;
+  const skip = reason => {
+    decide(rec, reason);
+    return null;
+  };
+  if (job.contract) return skip('Continue paid work to earn wages');
+  const reserve = mind(rec).breakReserve;
+  if (job.station || job.battery < reserve) return skip('Skip break to conserve battery · need ' + reserve + '%');
+  if (job.cargo) return skip('Finish carrying cargo');
+  if (job.completed % 2 === 0) return skip('Return to work between breaks');
   const plan = preference(rec);
-  if (!plan.to || job.to === plan.to || !building(plan.to) || !graphNode('b:' + plan.to)) return null;
+  if (!plan.to) return skip(plan.reason);
+  if (job.to === plan.to || !building(plan.to) || !graphNode('b:' + plan.to))
+    return skip('Continue working · no new route needed');
+  decide(rec, plan.reason + ' · ' + building(plan.to).name);
   return plan;
 }
 export function finishVisit(rec) {
-  remember(rec, rec.job.duty + ' · Visited ' + building(rec.job.to).name + '.');
+  const { to, duty, friendVisit } = rec.job;
+  const state = mind(rec);
+  const name = building(to).name;
+  if (!rec.job.lowOnVisit && rec.job.battery >= 38)
+    state.breakReserve = Math.max(38, state.breakReserve - 2);
+  if (friendVisit) {
+    state.reunions++;
+    if (state.reunions % 3 === 0) highlight(rec, 'Completed ' + state.reunions + ' friendship visits');
+  }
+  if (destinations.includes(to)) {
+    state.visits[to]++;
+    if (state.visits[to] === 1) highlight(rec, 'First personal visit to ' + name);
+    if (to === 'park' && state.visits[to] % 3 === 0) highlight(rec, state.visits[to] + ' park visits');
+  }
+  remember(rec, duty + ' · Visited ' + name + '.');
 }
 export function societyReport(rec) {
   const trait = traitOf(rec);
@@ -220,6 +262,7 @@ export function societyReport(rec) {
     level: l.count >= 5 ? 'Close friend' : l.count >= 2 ? 'Friend' : 'Acquaintance',
   }));
   return {
+    intelligence: intelligenceReport(rec, trait.name),
     personality: trait.name,
     description: trait.description,
     period: routine(),

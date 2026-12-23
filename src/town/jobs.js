@@ -1,3 +1,4 @@
+import { decide, highlight, mind } from './intelligence.js';
 import { chooseVisit, finishVisit } from './society.js';
 import { employer, firmId } from './business.js';
 import { commodity, goods, loadCargo, returnCargo, settleJob, drawCharge } from './economy.js';
@@ -48,6 +49,8 @@ function log(job, event) {
 
 function plan(rec, job, destination) {
   delete job.visit;
+  delete job.friendVisit;
+  delete job.lowOnVisit;
   returnCargo(job);
   job.waiting = false;
   const options = world.buildings.filter((b) => b.id !== rec.home && graphNode('b:' + b.id));
@@ -125,10 +128,12 @@ export function arrive(rec, node) {
   } else {
     settleJob(rec, name(job.to));
     job.completed++;
+    if (job.completed % 5 === 0) highlight(rec, 'Completed ' + job.completed + ' assignments');
+    if (job.contract && rec.wages && rec.wages % 25 === 0) highlight(rec, 'Earned ' + rec.wages + ' cr in wages');
     log(job, (job.delivery ? 'Delivered to ' : job.duty + ' at ') + name(job.to));
     const visit = chooseVisit(rec);
     if (visit) {
-      Object.assign(job, { visit: true, duty: visit.reason, to: visit.to, phase: 'travel', delivery: false });
+      Object.assign(job, { visit: true, friendVisit: !!visit.friend, duty: visit.reason, to: visit.to, phase: 'travel', delivery: false });
     } else plan(rec, job);
   }
 }
@@ -145,7 +150,15 @@ export function updateBattery(rec, position, dt, distance) {
   } else {
     // Keep enough reserve for the longest cross-sector trip to a charger.
     job.battery = Math.max(0, job.battery - distance * (job.station ? 0.035 : 0.18));
-    if (job.battery <= 24) requestCharge(rec, position);
+    if (job.battery <= 24 && !job.station) {
+      if (job.visit && !job.lowOnVisit) {
+        job.lowOnVisit = true;
+        const state = mind(rec);
+        state.breakReserve = Math.min(70, state.breakReserve + 8);
+        decide(rec, 'Needed a charger on a break. Next break needs ' + state.breakReserve + '% battery.');
+      }
+      requestCharge(rec, position);
+    }
   }
 }
 

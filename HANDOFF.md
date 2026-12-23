@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 12
+# Robot City handoff after Milestone 13
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–12 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–13 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -40,3 +40,9 @@ Run node --test scripts/emergencies.test.mjs for the five focused regression che
 City Hall → City health adds three independent opt-in switches, facility maintenance, local mayor recommendations and a rolling score history. See DRIVE.md for rules and costs. src/town/management.js manages condition, inspections, scoring and automatic response. src/ui/dashboard.js renders the controls. src/town/robots.js saves management with the roster. Missing fields default to healthy facilities and manual control.
 
 src/main.js inspects after council decisions and retries dispatch outdoors. A successful repair resets condition. Run node --test scripts/management.test.mjs to exercise risk, dispatch contention, priority, reserves, persistence and scores.
+
+## Milestone 13 — Individual robot intelligence
+
+src/town/intelligence.js stores bounded highlights, decision history, visit counts and the learned break threshold under social.mind. src/town/society.js restores these fields and chooses personal visits. jobs.js records outcomes and management.js broadcasts facility events. Social life shows the resulting profile. Keep the full society object out of optional agent requests.
+
+Run node --test scripts/intelligence.test.mjs for the seven focused tests. All 73 Node tests and the production build passed. Chromium checked the Social life goal response and outage memory across reload. Live provider calls and the full screenshot suite were not run.

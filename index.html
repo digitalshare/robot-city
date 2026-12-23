@@ -196,6 +196,15 @@
                   <small>Preferred routine</small>
                   <p id="life-plan"></p>
                 </div>
+                <section class="life-mind" aria-label="Individual intelligence">
+                  <div><strong>Personal goal</strong><span id="life-mood"></span></div>
+                  <p id="life-goal"></p>
+                  <progress id="life-progress" aria-label="Personal goal progress"></progress>
+                  <h4>Latest decision</h4>
+                  <p id="life-why"></p>
+                  <details><summary>Decision history</summary><ol id="life-decisions"></ol></details>
+                  <details><summary>Long-term memories</summary><ol id="life-highlights"></ol></details>
+                </section>
                 <h4 id="life-count">Connections</h4>
                 <div id="life-links"></div>
                 <h4>Street journal</h4>
@@ -242,6 +251,7 @@
                   <span id="rb-chat-status" class="muted">Memory-backed</span>
                 </div>
                 <div id="life-prompts" class="hidden">
+                  <button>Goal</button><button>Mood</button><button>Why</button><button>Milestones</button>
                   <button>Personality</button><button>Friends</button><button>Routine</button><button>Memories</button><button>Notes</button>
                 </div>
                 <div id="rb-chat-messages" class="rb-chat-messages"></div>

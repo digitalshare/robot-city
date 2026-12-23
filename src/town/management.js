@@ -1,3 +1,4 @@
+import { cityMemory } from './intelligence.js';
 import { economy, startIncident, record } from './economy.js';
 import { budget, council } from './governance.js';
 import { scenarios } from './emergencies.js';
@@ -36,11 +37,13 @@ function log(message) {
 
 export function reportDamage(site) {
   if (!startIncident(site)) return false;
+  cityMemory(site);
   log(scenarios[site].name);
   return true;
 }
 
 export function restored(site) {
+  cityMemory(site, true);
   management.condition[site] = 100;
   log(facilities[site] + ' restored');
 }

@@ -5,6 +5,16 @@ export function shiftReply(robot, message) {
     .trim()
     .toLowerCase()
     .replace(/[?!.]+$/, '');
+  if (profile?.intelligence) {
+    const { mood, goal, decisions, highlights } = profile.intelligence;
+    if (/^(goal|goals|what is your goal)$/.test(question))
+      return goal.label + ' · ' + goal.current + ' of ' + goal.target + '.';
+    if (/^(mood|how are you|how do you feel)$/.test(question)) return 'I feel ' + mood.toLowerCase() + '.';
+    if (/^(why|decisions|why did you choose that)$/.test(question))
+      return decisions[0] || 'I’ll choose my next activity after my first assignment.';
+    if (/^(milestones|long-term memories)$/.test(question))
+      return highlights.slice(0, 3).join('\n') || 'I haven’t recorded any milestones yet.';
+  }
   if (profile) {
     if (/^(personality|who are you|tell me about yourself)$/.test(question))
       return (
@@ -71,6 +81,10 @@ export async function chatWithRobot(robot, message) {
   const { society, ...identity } = robot;
   if (society)
     identity.personality = society.personality + ' · ' + society.description + ' · ' + society.period;
+  if (society?.intelligence) {
+    const { mood, goal } = society.intelligence;
+    identity.personality += ' · ' + mood + ' · Goal: ' + goal.label;
+  }
   let response;
   try {
     response = await fetch('/__robot-chat', {
