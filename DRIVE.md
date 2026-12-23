@@ -171,3 +171,16 @@ Choose five units of goods or 10 kWh of energy. Each city has one route and all 
 - **Sign treaty** at 40 trust to halve future freight. Each partner starts at 30. A treaty with 60 trust creates an alliance. During a local facility emergency, **Request aid** spends 10 trust for free inbound cargo from an ally with at least four lots of the selected item.
 
 Net trade is the sum of regional payments received minus purchases and freight paid. Review individual charges and deliveries in **Market & power → Transactions**.
+
+## Multiplayer rooms
+
+Run the app with Node 24 and npm run dev. Choose **Economy → Multiplayer rooms**. Players on the same server can also open /rooms.html directly.
+
+1. Enter a display name and leave the room code blank to **Create city**. Copy the room code and keep it for later.
+2. Other players enter different names and the same code to **Join city**. Up to 12 players can connect. Everyone with the code can manage funds. Names are self-selected and provide no identity verification, so share codes only with trusted players.
+3. Use **Market** to buy and sell lots of 1, 5 or 10, import electricity or switch production on and off. Each room starts with the standard 600 credits, 84 kWh and depot inventory. Production runs every 10 seconds and prices update every 30 seconds.
+4. **Public works** shares a single construction site. A turbine retrofit increases generation to 24 kWh per minute. An assembly annex allows an extra machine part each cycle. The room must retain 100 credits after funding. **City activity** shows the last 30 entries and identifies who issued each order.
+
+The server checks stock, quotes and funds. If someone changes the city first, review the new figures and retry. A page refresh attempts to rejoin in the same tab. After a connection loss, use **Join city** and check activity before repeating a purchase. **Leave room** exits the session. The server pauses empty rooms and saves progress, including unfinished construction.
+
+Shared cities have their own economic dashboard. The single-player 3D map, robot roster, chat, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.

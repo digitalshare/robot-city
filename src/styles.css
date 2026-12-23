@@ -1272,3 +1272,4 @@ html, body {
 #rg-total, #rg-status { color: #78f1ce; }
 #rg-ships p { border-top: 1px solid #28455f; padding-top: 7px; }
 @media(max-width:760px) { #ec-region { grid-template-columns: minmax(0,1fr); } }
+.room-link { color: #78f1ce; font-weight: 600; padding: 8px; }

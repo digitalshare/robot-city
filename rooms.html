@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiplayer · Robot City</title>
+  <link rel="stylesheet" href="./src/rooms.css">
+</head>
+<body>
+  <header><a href="./">← Robot City</a><span id="connection">Single-player save separate</span></header>
+  <main>
+    <section id="lobby">
+      <small>ROBOT CITY / MULTIPLAYER</small>
+      <h1>Run a city together</h1>
+      <p>Trade goods, manage power and fund upgrades with up to 12 players. The city pauses when everyone leaves.</p>
+      <form>
+        <label>Display name<input id="name" maxlength="24" required autocomplete="nickname" placeholder="Your name"></label>
+        <label>Room code<input id="code" maxlength="18" placeholder="Leave blank for a new city" autocomplete="off" spellcheck="false"></label>
+        <button class="primary" id="enter">Create city</button>
+      </form>
+      <p>Keep the code to return. Anyone with it can spend city funds. Names are self-selected.</p>
+    </section>
+    <div id="feedback" role="status"></div>
+    <div id="room" hidden>
+      <div class="row"><h1>Shared city</h1><button id="leave">Leave room</button></div>
+      <div class="row"><div>Room <strong id="invite"></strong> <button id="copy">Copy code</button></div><span id="time"></span></div>
+      <p id="players"></p>
+      <div class="stats">
+        <section><small>TREASURY</small><strong id="credits"></strong></section>
+        <section><small>GRID RESERVE</small><strong id="power"></strong></section>
+        <section><small>GENERATION</small><strong id="rate"></strong></section>
+      </div>
+      <div class="layout">
+        <div>
+          <section>
+            <div class="row"><h2>Market</h2><label>Units <select id="quantity"><option>1</option><option>5</option><option>10</option></select></label></div>
+            <p id="prices"></p>
+            <div id="market"></div>
+            <div class="row"><button id="production"></button><button id="energy">+10 kWh · 25 cr</button></div>
+          </section>
+          <section>
+            <h2>Public works</h2>
+            <p>Fund one project at a time. Keep 100 cr in reserve.</p>
+            <div id="works"></div>
+          </section>
+        </div>
+        <section><h2>City activity</h2><p>Latest 30 entries · simulation time</p><ol id="log"></ol></section>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./src/rooms.js"></script>
+</body>
+</html>

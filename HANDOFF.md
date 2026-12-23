@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 14
+# Robot City handoff after Milestone 15
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–14 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–15 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -52,3 +52,13 @@ Run node --test scripts/intelligence.test.mjs for the seven focused tests. All 7
 Economy → Regional trade connects Robot City to three simulated cities. See DRIVE.md for trade and aid terms. src/town/goods.js defines shared goods and capacity. src/town/region.js updates partner stocks, quotes, treaties and shipments. tickEconomy advances shipments and runs the 30-second regional market. The economy save includes region data and defaults to fresh partners for older saves. src/ui/region.js renders the interactive route map and trade controls.
 
 Run node --test scripts/region.test.mjs for seven regional tests. All 80 Node tests and the production build passed. Chromium tested an Ironhaven import across two reloads using an accelerated economy tick. The full screenshot suite was not run.
+
+## Milestone 15 — Multiplayer foundations
+
+Node 24 provides node:sqlite. Run npm ci after pulling the ws dependency. Vite dev and preview attach scripts/rooms.js at /__rooms through scripts/rooms-plugin.js. The second build entry is rooms.html. Serving dist alone supports single-player, but multiplayer requires the room server. Use one server per database. A reverse proxy must forward WebSocket upgrades and preserve the browser Host for the same-origin check.
+
+SQLite data lives outside the checkout at ../.robot-city-data/rooms.sqlite. The server needs a writable parent directory. Retain that directory across restarts and use persistent storage when redeploying. A room code grants full management access. There are no player accounts, role enforcement, quotas or public hosting protections. Keep this development server on a trusted network.
+
+The room server owns one economy per active room. It validates commands against the current revision and updates SQLite before broadcasting. It advances the economy once per second while occupied. Shared projects reuse src/town/plans.js. The browser keeps a tab-local rejoin hint and never uploads the single-player save.
+
+Run node --test scripts/rooms.test.mjs for WebSocket concurrency, room isolation, invalid orders and restart recovery. All 83 Node tests and the multi-page build passed. Two Chromium clients checked trading, live updates, rejoining, reload and project completion. The full screenshot suite was not run.

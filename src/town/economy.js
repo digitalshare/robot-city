@@ -86,30 +86,30 @@ export function restoreEconomy(saved) {
   Object.assign(economy, fresh);
 }
 
-export function record(label, amount = 0) {
-  economy.credits += amount;
-  if (amount > 0) economy.earned += amount;
-  else economy.spent -= amount;
-  economy.ledger.unshift({ time: Math.floor(economy.elapsed), label, amount });
-  economy.ledger.length = Math.min(30, economy.ledger.length);
+export function record(label, amount = 0, city = economy) {
+  city.credits += amount;
+  if (amount > 0) city.earned += amount;
+  else city.spent -= amount;
+  city.ledger.unshift({ time: Math.floor(city.elapsed), label, amount });
+  city.ledger.length = Math.min(30, city.ledger.length);
 }
 
 // Quotes are fixed within a 30-second market round. The spread stays positive.
-export function quote(key, side) {
-  return goods[key][side] + economy.prices[key];
+export function quote(key, side, city = economy) {
+  return goods[key][side] + city.prices[key];
 }
 
-function reprice() {
-  const round = Math.round(economy.elapsed / 30);
+function reprice(city) {
+  const round = Math.round(city.elapsed / 30);
   for (const [index, [key, item]] of Object.entries(goods).entries()) {
-    const scarcity = 0.5 - economy.stock[key] / item.capacity;
+    const scarcity = 0.5 - city.stock[key] / item.capacity;
     const demand = Math.sin(round * 1.3 + index * 2) * 0.12;
     const change = Math.round(item.buy * (scarcity * 0.7 + demand));
-    economy.prices[key] = Math.max(1 - item.sell, change);
+    city.prices[key] = Math.max(1 - item.sell, change);
   }
 }
 
-export function trade(key, side, quantity, expectedPrice) {
+export function trade(key, side, quantity, expectedPrice, city = economy) {
   if (
     !Object.hasOwn(goods, key) ||
     !['buy', 'sell'].includes(side) ||
@@ -120,14 +120,14 @@ export function trade(key, side, quantity, expectedPrice) {
   const item = goods[key];
   const buying = side === 'buy';
   const change = buying ? quantity : -quantity;
-  const price = quote(key, side);
+  const price = quote(key, side, city);
   if (expectedPrice !== undefined && price !== expectedPrice) return 'Price changed. Review the new quote.';
   const amount = -change * price;
-  if (economy.stock[key] + change > item.capacity) return 'Insufficient storage space.';
-  if (economy.stock[key] + change < 0) return 'Insufficient stock.';
-  if (economy.credits + amount < 0) return 'Insufficient credits.';
-  economy.stock[key] += change;
-  record((buying ? 'Bought ' : 'Sold ') + quantity + ' × ' + item.label, amount);
+  if (city.stock[key] + change > item.capacity) return 'Insufficient storage space.';
+  if (city.stock[key] + change < 0) return 'Insufficient stock.';
+  if (city.credits + amount < 0) return 'Insufficient credits.';
+  city.stock[key] += change;
+  record((buying ? 'Bought ' : 'Sold ') + quantity + ' × ' + item.label, amount, city);
   return null;
 }
 
@@ -138,42 +138,42 @@ export function startIncident(site) {
   return true;
 }
 
-export function generationRate() {
-  if (economy.incident?.site === 'power') return 0;
-  return economy.upgrades.includes('grid') ? 24 : 15;
+export function generationRate(city = economy) {
+  if (city.incident?.site === 'power') return 0;
+  return city.upgrades.includes('grid') ? 24 : 15;
 }
 
-export function tickEconomy(dt) {
+export function tickEconomy(dt, city = economy) {
   if (!Number.isFinite(dt) || dt <= 0) return;
-  const end = economy.elapsed + dt;
-  while (economy.elapsed < end) {
-    const boundary = (Math.floor(economy.elapsed / period) + 1) * period;
+  const end = city.elapsed + dt;
+  while (city.elapsed < end) {
+    const boundary = (Math.floor(city.elapsed / period) + 1) * period;
     const stop = Math.min(end, boundary);
     const generated = Math.min(
-      powerCapacity - economy.power,
-      (stop - economy.elapsed) * (generationRate() / 60),
+      powerCapacity - city.power,
+      (stop - city.elapsed) * (generationRate(city) / 60),
     );
-    economy.generated += generated;
-    economy.power += generated;
-    economy.elapsed = stop;
-    if (stop === boundary && economy.productionEnabled) produce();
+    city.generated += generated;
+    city.power += generated;
+    city.elapsed = stop;
+    if (stop === boundary && city.productionEnabled) produce(city);
     const round = stop === boundary && boundary % 30 === 0;
-    advanceRegion(economy, record, round);
-    if (round) reprice();
+    advanceRegion(city, (label, amount) => record(label, amount, city), round);
+    if (round) reprice(city);
   }
 }
 
-function produce() {
+function produce(city) {
   // Keep the last 10 kWh for charging. Each depot can make one unit per cycle.
   for (const [key, item] of Object.entries(goods)) {
-    const site = economy.incident?.site;
+    const site = city.incident?.site;
     if ((site === 'factory' && key === 'parts') || (site === 'warehouse' && key === 'supplies')) continue;
-    if (economy.stock[key] >= item.capacity || economy.power < 10.5) continue;
-    const limit = key === 'parts' && economy.upgrades.includes('factory') ? 2 : 1;
-    const units = Math.min(limit, item.capacity - economy.stock[key], Math.floor((economy.power - 10) * 2));
-    economy.power -= units * 0.5;
-    economy.production += units * 0.5;
-    economy.stock[key] += units;
+    if (city.stock[key] >= item.capacity || city.power < 10.5) continue;
+    const limit = key === 'parts' && city.upgrades.includes('factory') ? 2 : 1;
+    const units = Math.min(limit, item.capacity - city.stock[key], Math.floor((city.power - 10) * 2));
+    city.power -= units * 0.5;
+    city.production += units * 0.5;
+    city.stock[key] += units;
   }
 }
 
@@ -230,10 +230,10 @@ export function settleJob(rec, destination) {
   delete job.cargo;
 }
 
-export function importEnergy() {
-  if (economy.power + 10 > powerCapacity) return 'The grid needs 10 kWh of free capacity.';
-  if (economy.credits < 25) return 'Insufficient credits.';
-  economy.power += 10;
-  record('Imported 10 kWh', -25);
+export function importEnergy(city = economy) {
+  if (city.power + 10 > powerCapacity) return 'The grid needs 10 kWh of free capacity.';
+  if (city.credits < 25) return 'Insufficient credits.';
+  city.power += 10;
+  record('Imported 10 kWh', -25, city);
   return null;
 }
