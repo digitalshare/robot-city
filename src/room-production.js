@@ -1,3 +1,4 @@
+import { staffed } from './room-education.js';
 import { bins, plants, upgrade, recipe, fundingError, blocked } from './room-industry.js';
 import { watchPlant } from './room-controls.js';
 
@@ -49,7 +50,8 @@ export function setupProduction(send) {
       const state = blocked(city, plant);
       details.textContent = plant.energy + ' kWh + ' + plant.emissions + ' pollution per batch · ' +
         (line ? 'Level ' + level + ' · ' + line.batches + (line.batches === 1 ? ' batch made' : ' batches made') : 'One batch per cycle');
-      status.textContent = (state ?? 'Ready') + (error && level < 2 ? ' · ' + error : '');
+      const ready = ['works', 'medical'].includes(plant.id) && staffed(city, 'engineering') ? 'Ready · Engineer bonus if space allows' : 'Ready';
+      status.textContent = (state ?? ready) + (error && level < 2 ? ' · ' + error : '');
       fund.disabled = !!error;
       fund.textContent = level === 2 ? 'Fully upgraded' :
         (line ? 'Upgrade' : 'Build') + ' · ' + price.credits + ' cr + ' + price.parts + ' parts';

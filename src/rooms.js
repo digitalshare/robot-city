@@ -1,3 +1,4 @@
+import { setupEducation } from './room-education-panel.js';
 import { setupTourism } from './room-tourism-panel.js';
 import { setupEvents } from './room-event-panel.js';
 import { setupRides } from './room-ride-panel.js';
@@ -32,6 +33,7 @@ const renderHall = setupHall(send);
 const renderPartners = setupPartners(send);
 const renderPurchasing = setupPurchasing(send);
 const renderRide = setupRides(send);
+const renderEducation = setupEducation(send);
 const renderTourism = setupTourism(send);
 const renderEvents = setupEvents(send);
 const renderTransit = setupTransit(send);
@@ -49,6 +51,7 @@ function send(action) {
   text('transit-feedback', '');
   text('event-feedback', '');
   text('hotel-feedback', '');
+  text('education-feedback', '');
   text('ride-error', '');
   text('crew-feedback', '');
   text('greeting', '');
@@ -226,6 +229,7 @@ function renderCitizens() {
   city.citizens.forEach((bot, i) => {
     const profile = profileOf(bot);
     const { button, detail, reply, select } = neighbors[i] ??= neighbor(bot);
+    select.disabled = !!(bot.career || bot.study);
     if (bot.home && select.value !== bot.job) select.value = bot.job;
     const { x, z } = citizenPoint(bot.bearing);
     const metres = me ? Math.ceil(Math.hypot(x - me.x, z - me.z)) + ' m · ' : '';
@@ -383,6 +387,7 @@ form.onsubmit = event => {
   text('transit-feedback', '');
   text('event-feedback', '');
   text('hotel-feedback', '');
+  text('education-feedback', '');
   text('ride-error', '');
   text('crew-feedback', '');
   text('greeting', '');
@@ -404,6 +409,7 @@ form.onsubmit = event => {
       if (city) text('transit-feedback', msg.error);
       if (city) text('event-feedback', msg.error);
       if (city) text('hotel-feedback', msg.error);
+      if (city) text('education-feedback', msg.error);
       if (city) text('ride-error', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
@@ -420,6 +426,7 @@ form.onsubmit = event => {
     }
     city = msg.city;
     syncWorld(city);
+    renderEducation(city);
     renderTourism(city);
     renderEvents(city);
     renderTransit(city, msg.passengers);

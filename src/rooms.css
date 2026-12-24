@@ -187,3 +187,16 @@ li { color:#edf8ff }
 #itinerary { font-size:14px; max-width:100%; }
 #hotel-info label { min-width:0; }
 #hotel-info .stats strong { font-size:clamp(14px,2vw,22px); }
+#education { margin-top:14px; background:linear-gradient(125deg,#23365a,#112b3d); }
+#campuses { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr)); gap:12px; margin:15px 0; }
+#campuses > div { padding:14px; border-top:3px solid #79caff; border-radius:12px; background:#0a2139; }
+#campuses > div:nth-child(2) { border-color:#ffb55c; }
+#campuses > div:nth-child(3) { border-color:#bda0ff; }
+#campuses h3 { margin:0 0 4px; }
+#campuses button { padding:8px; margin:3px 6px 0 0; font-size:13px; }
+#student { font-size:14px; max-width:100%; }
+#qualifications,#research-points,#courses span:last-child { color:#8fedd9; }
+#qualifications { margin-top:8px; }
+#research-lab { background:#10243b; border-radius:10px; padding:14px; }
+#research-lab p { margin:4px 0 0; }
+#education-feedback { color:#ffbf80; }

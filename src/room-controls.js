@@ -1,3 +1,5 @@
+import { campusFor } from './room-education.js';
+let education;
 import { siteFor, tourKey, itinerary } from './room-tourism.js';
 let tourism, elapsed;
 import { plaza, programFor, safetyHold } from './room-events.js';
@@ -89,6 +91,11 @@ export function syncFreight(links, now) {
 
 function updateTracking() {
   if (tracking) {
+    const campus = campusFor(tracking);
+    if (campus) {
+      el('ship-info').textContent = campus.name + (!campus.cost || education?.[campus.id] ? ' · Open' : ' · Available site');
+      return;
+    }
     const site = siteFor(tracking);
     if (site) {
       el('ship-info').textContent = site.name + (tourism?.built[site.id] ? ' · Open' : ' · Available site');
@@ -174,6 +181,7 @@ el('streets').onclick = async () => {
     view.freight(freight, serverTime);
     view.transit(networkState);
     view.celebrate(celebration, live);
+    view.campuses(education);
     view.waterfront(tourism, elapsed);
     view.build(jobs);
     view.industry(industry, utilities);
@@ -213,6 +221,8 @@ function message(line) {
 
 export function syncWorld(city) {
   const { sites: state, incident: event, citizens: residents, housing, industry: district, utilities: network, transit } = city;
+  education = city.education;
+  view?.campuses(education);
   tourism = city.tourism;
   elapsed = city.elapsed;
   view?.waterfront(tourism, elapsed);

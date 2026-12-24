@@ -1,3 +1,4 @@
+import { tickEducation } from './room-education.js';
 import { stockLimit } from '../src/town/goods.js';
 import { apartments, citizens, profileOf, dayOf, dayLength, greetingError } from '../src/room-citizens.js';
 import { goods, record } from '../src/town/economy.js';
@@ -83,7 +84,7 @@ function commute(city, bot, profile, i) {
 export function tickCitizens(city) {
   city.citizens.forEach((bot, i) => {
     const profile = profileOf(bot);
-    if (commute(city, bot, profile, i)) return;
+    if (tickEducation(city, bot) || commute(city, bot, profile, i)) return;
     const [goal, activity] = destination(city, profile, i);
     const delta = ((goal - bot.bearing + 540) % 360) - 180;
     if (Math.abs(delta) > 4) {

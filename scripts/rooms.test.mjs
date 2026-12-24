@@ -1013,3 +1013,42 @@ test('two players fund a single hotel, guests survive restart and checkout is pa
   assert.equal((await third.connect('Cal')).initial.city.tourism, undefined);
   await third.close();
 });
+
+test('shared enrollment spends tuition once and resumes the same class after a restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  a.send({ type: 'education', operation: 'build', key: 'school', revision: 0 });
+  await a.next();
+  await b.next();
+  const order = { type: 'education', operation: 'enrol', target: 'Pip', key: 'foundation', revision: 1 };
+  a.send(order);
+  b.send(order);
+  const paid = (await a.next()).city;
+  assert.equal(paid.credits, 520);
+  assert.equal(paid.stock.supplies, 46);
+  assert.deepEqual((await b.next()).city, paid);
+  const loser = paid.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  await first.close();
+
+  const second = await start(t, file, 25);
+  const c = await second.connect('Bo', a.initial.code);
+  const mid = (await c.next(m => m.city?.citizens[0].study?.remaining === 15)).city;
+  assert.equal(mid.citizens[0].produced, 0);
+  await second.close();
+
+  const third = await start(t, file, 25);
+  const d = await third.connect('Ada', a.initial.code);
+  assert.ok(d.initial.city.citizens[0].study.remaining <= 15);
+  const graduate = (await d.next(m => m.city?.citizens[0].qualifications)).city;
+  assert.deepEqual(graduate.citizens[0].qualifications, ['foundation']);
+  assert.equal(graduate.credits, 520);
+  assert.equal(graduate.ledger.filter(row => row.label.includes('completed Core skills')).length, 1);
+  assert.equal((await third.connect('Cal')).initial.city.education, undefined);
+  await third.close();
+});

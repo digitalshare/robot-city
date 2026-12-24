@@ -196,3 +196,11 @@ The first hotel adds city.tourism to the room snapshot. src/room-tourism.js defi
 src/room-tourism-panel.js manages construction, route selection and check-in controls. src/room-tourism-view.js renders the promenade and up to six representative robots per walking group. Hotel-only guests are counted indoors. Groups keep their lane and camera identity by check-in time. The four lots reserve movement footprints before construction.
 
 All 175 Node tests passed. Run node --test scripts/room-tourism.test.mjs scripts/rooms.test.mjs for operating limits, concurrency, saved groups and revenue. Production build passed with the existing bundle size warning. Two Chromium clients using an accelerated room clock verified shared construction, desktop and phone widths, reload, tours, paused check-ins and camera return after checkout. The full screenshot suite was not run.
+
+## Milestone 34 — Education and workforce development
+
+src/room-education.js defines campuses, courses, seats and specialist requirements. scripts/room-education.js validates funding, enrollment, specialist appointments and industrial discovery orders. tickEducation runs before the resident commute and replaces regular work during study or employment. Shared school funding lives in city.education. Resident records keep study progress, qualifications and career assignments. Discoveries use the existing city.research state and Industry branch. Specialist output respects freight reservations and hotel ratings are sampled on the existing tourism clock.
+
+src/room-education-panel.js renders the campus dashboard. src/room-campus-view.js builds the school and institute on reserved northern lots. The university uses the original core building. The room inspection camera covers all three campuses.
+
+All 180 Node tests passed, including simultaneous enrollment and a server restart during class. Run node --test scripts/room-education.test.mjs scripts/rooms.test.mjs for focused checks. The production build passed with the existing bundle size warning. Two Chromium clients using an accelerated room clock verified funding, enrollment, reload, graduation, hiring, industrial research, release, desktop and mobile panel widths and the three campus views. The full screenshot suite was not run.

@@ -1,3 +1,4 @@
+import { educationOrder } from './room-education.js';
 import { tourismOrder, tickTourism } from './room-tourism.js';
 import { eventOrder, tickEvent } from './room-events.js';
 import { ride, placeAtStop, applyTrips } from './room-rides.js';
@@ -22,6 +23,7 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player, players) {
   switch (action.type) {
+    case 'education': return educationOrder(city, action);
     case 'tourism': return tourismOrder(city, action);
     case 'event': return eventOrder(city, action);
     case 'transit': return transitOrder(city, action);
@@ -186,13 +188,14 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
     } else {
       const project = city.project;
       advance(city);
+      const graduated = room.city.citizens.some((bot, i) => bot.study && !city.citizens[i].study);
       const fiscalChange = tickGovernment(city);
       const changed = tickHousing(city);
       for (const player of room.avatars.values()) {
         if (player.trip) trips.set(player, { ...player.trip });
       }
       const transitChange = tickTransit(city, [...trips.values()]);
-      if (expireCall(city) || transitChange || fiscalChange || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
+      if (expireCall(city) || graduated || transitChange || fiscalChange || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
     }
     measure(city, room.city, !action);
     if (!action) {

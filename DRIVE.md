@@ -191,6 +191,25 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Education and workforce development
+
+In multiplayer **Campus and careers**, build the Community school for 65 credits and 2 parts. Select a resident, then enroll them in Core skills. The Vocational institute costs 85 credits and 3 parts. Both buildings have two student places each. The existing University takes one student at a time. **View in 3D** shows each campus.
+
+| Course | Campus | Tuition | Class time | Qualification |
+| --- | --- | --- | --- | --- |
+| Core skills | Community school | 15 cr | 20s | Entry to all specialist courses |
+| Industrial engineering | Vocational institute | 35 cr | 30s | Process engineer |
+| Hotel operations | Vocational institute | 30 cr | 30s | Hotel manager |
+| Applied science | University | 50 cr | 40s | Researcher |
+
+Construction and tuition must leave 100 credits. Each course also uses 2 supplies. Wait for a resident already on a bus to finish their journey. A place is reserved on enrollment and the class clock starts on arrival. Emergencies and power below 10.5 kWh suspend classes and specialist work. The room clock stops when everyone leaves.
+
+Graduates keep their qualifications and return to regular work until hired. Each specialist post has one opening. Students and specialists skip their normal commute, greetings and regular production. Specialists travel to their workplace and remain assigned across shifts. Choose **Return to regular job** to free the post or enroll the resident in another course.
+
+- A **process engineer** requires a machine shop or medical equipment plant. Each successful batch at either factory adds one extra part or kit when there is space after incoming freight reservations.
+- A **hotel manager** requires an open hotel and increases each guest satisfaction sample by 10 points while on duty.
+- A **researcher** earns 5 points for 0.5 kWh every 10 city seconds until all three industrial discoveries are unlocked. Spend points under **Industrial research**. Smart factories costs 30 points and reduces ordinary production energy to 0.4 kWh per unit. Autonomous manufacturing costs 60 points and allows up to two supplies per cycle. Self-replicating machines costs 100 points and adds one part to ordinary production capacity. These discoveries affect the shared city's base production lines.
+
 ### Tourism and hospitality
 
 Open **Waterfront promenade** in multiplayer. Start with either hotel, then build attractions and select **Next arrivals**. Construction must leave 100 credits. **View in 3D** shows each lot on the southeast coast.

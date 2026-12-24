@@ -17,7 +17,7 @@ export function buildHousing(city, id) {
 export function assign(city, name, key) {
   const bot = city.citizens.find(b => b.name === name && b.home);
   const job = citizens.find(c => c.key === key);
-  if (!bot || !job || bot.job === key) return 'Invalid job change.';
+  if (!bot || bot.career || bot.study || !job || bot.job === key) return 'Invalid job change.';
   bot.job = key;
   bot.activity = 'Assigned to ' + job.workplace;
   record(name + ' assigned to ' + job.workplace, 0, city);
@@ -25,7 +25,7 @@ export function assign(city, name, key) {
 
 // Prefer the least staffed workplace, then the least stocked product.
 function vacancy(city) {
-  const workers = city.citizens.map(b => profileOf(b).key);
+  const workers = city.citizens.filter(b => !b.career && !b.study).map(b => profileOf(b).key);
   const rank = key => workers.filter(k => k === key).length * 2 + city.stock[key] / goods[key].capacity;
   return [...citizens].sort((a, b) => rank(a.key) - rank(b.key))[0];
 }

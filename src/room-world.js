@@ -1,3 +1,5 @@
+import { buildCampuses } from './room-campus-view.js';
+import { campuses, campusFor, course } from './room-education.js';
 import { waterfront } from './room-tourism-view.js';
 import { coast as hotels } from './room-tourism.js';
 import { buildPlaza } from './room-event-view.js';
@@ -39,6 +41,7 @@ function populate(scene, seed) {
   })));
   world.buildings.push({ ...plaza, footprint: 14 });
   world.buildings.push(...hotels.map(site => ({ ...site, footprint: 14 })));
+  world.buildings.push(...campuses.filter(c => c.cost).map(c => ({ ...c, footprint: 11 })));
   buildVegetation(scene);
   const coast = initFrontierView(scene);
   const islands = generateIslands(seed);
@@ -125,7 +128,7 @@ export function createWorld(seed, name) {
     bots.forEach((bot, i) => {
       const profile = profileOf(bot);
       const actor = locals[i] ??= addResident(profile);
-      actor.label = profile.name + ' · ' + profile.job;
+      actor.label = profile.name + ' · ' + (bot.study ? 'Student' : course(bot.career)?.role ?? profile.job);
       actor.badge.textContent = overhead ? profile.name : actor.label;
       const { x, z } = citizenPoint(bot.bearing);
       actor.group.visible = !bot.commute?.line;
@@ -216,6 +219,13 @@ export function createWorld(seed, name) {
       camera.position.set(px + 6, 10.5, pz + 14);
       camera.lookAt(px, 3, pz);
     }
+    const campus = tracking && campusFor(tracking);
+    if (campus) {
+      const [cx, cz] = campus.pos;
+      const scale = campus.id === 'university' ? 2 : 1;
+      camera.position.set(cx + 3 * scale, 9 * scale, cz + 14 * scale);
+      camera.lookAt(cx, 3.5 * scale, cz);
+    }
     festival.render(now, tracking, camera);
     resort.render(now, tracking, camera);
     camera.updateMatrixWorld();
@@ -244,7 +254,7 @@ export function createWorld(seed, name) {
   }
   renderer.setAnimationLoop(render);
   return {
-    update, residents, waterfront: resort.sync, celebrate: festival.sync, freight: port.sync, transit: buses.sync,
+    update, residents, campuses: buildCampuses(scene), waterfront: resort.sync, celebrate: festival.sync, freight: port.sync, transit: buses.sync,
     track(id) { tracking = id; },
     build: construction(scene),
     industry: industrialDistrict(scene),

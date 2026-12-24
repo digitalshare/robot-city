@@ -1,3 +1,5 @@
+import { staffed } from '../src/room-education.js';
+import { stockLimit } from '../src/town/goods.js';
 import { consumeUtilities, serviceUtilities } from './room-utilities.js';
 import { plants, upgrade, fundingError, blocked, inventory } from '../src/room-industry.js';
 import { record } from '../src/town/economy.js';
@@ -40,6 +42,10 @@ export function runIndustry(city) {
         if (!line || line.level < round || blocked(city, plant)) continue;
         for (const [k, n] of Object.entries(plant.inputs)) inventory(city, k)[k] -= n;
         for (const [k, n] of Object.entries(plant.outputs)) inventory(city, k)[k] += n;
+        if (stage === factories && staffed(city, 'engineering')) {
+          const product = plant === works ? 'parts' : 'medicine';
+          if (city.stock[product] < stockLimit(city, product)) city.stock[product]++;
+        }
         city.power -= plant.energy;
         city.production += plant.energy;
         consumeUtilities(city.utilities);
