@@ -140,3 +140,19 @@ li { color:#edf8ff }
 #utilities.warning #utility-state { color:#ffb466; }
 #utilities #scrap-meter { accent-color:#aee47c; }
 #utilities #wastewater-meter { accent-color:#ffbd66; }
+#transit { margin-top:14px; background:linear-gradient(120deg,#103548,#13293e); }
+#traffic-state { color:#87efda; }
+#traffic-state.busy,#transit-feedback { color:#ffbf80; }
+#platforms,#bus-lines { display:grid; gap:12px; margin:14px 0; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#platforms { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#platforms > div,#bus-lines > div { padding:14px; background:#091f33; border-radius:12px; }
+#platforms span { color:#b1cbde; font-size:14px; }
+#platforms strong,#platforms progress { display:block; width:100%; }
+#platforms progress { accent-color:#72e2c4; height:9px; margin-top:6px; }
+#bus-lines > div { border-top:3px solid var(--line); }
+#bus-lines h3 { margin:0 0 4px; color:var(--line); }
+#bus-lines .row { justify-content:flex-start; }
+@media(max-width:800px) {
+  #platforms { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #bus-lines { grid-template-columns:1fr; }
+}

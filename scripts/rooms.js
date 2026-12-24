@@ -1,3 +1,4 @@
+import { transitOrder, tickTransit } from './room-transit.js';
 import { utilityOrder } from './room-utilities.js';
 import { environmentOrder, runEnvironment } from './room-environment.js';
 import { industryOrder } from './room-industry.js';
@@ -18,6 +19,7 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player, players) {
   switch (action.type) {
+    case 'transit': return transitOrder(city, action);
     case 'utility': return utilityOrder(city, action);
     case 'environment': return environmentOrder(city, action);
     case 'industry': return industryOrder(city, action);
@@ -171,7 +173,8 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
       advance(city);
       const fiscalChange = tickGovernment(city);
       const changed = tickHousing(city);
-      if (expireCall(city) || fiscalChange || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
+      const transitChange = tickTransit(city);
+      if (expireCall(city) || transitChange || fiscalChange || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
     }
     measure(city, room.city, !action);
     if (!action) {

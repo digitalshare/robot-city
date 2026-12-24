@@ -1,3 +1,4 @@
+import { setupTransit } from './room-transit-panel.js';
 import { facilities, capacities, newUtilities, residentDemand, utilityError, serviceBlock } from './room-utilities.js';
 import { projects as greenProjects, forecast, projectError, airLimit, batteryCapacity } from './room-environment.js';
 import { setupProduction } from './room-production.js';
@@ -27,6 +28,7 @@ const orders = {}, projects = {};
 const renderHall = setupHall(send);
 const renderPartners = setupPartners(send);
 const renderPurchasing = setupPurchasing(send);
+const renderTransit = setupTransit(send);
 const renderProduction = setupProduction(send);
 
 function send(action) {
@@ -38,6 +40,7 @@ function send(action) {
   text('industry-feedback', '');
   text('green-feedback', '');
   text('utility-feedback', '');
+  text('transit-feedback', '');
   text('crew-feedback', '');
   text('greeting', '');
   socket.send(JSON.stringify({ ...action, revision: city?.revision }));
@@ -366,6 +369,7 @@ form.onsubmit = event => {
   text('industry-feedback', '');
   text('green-feedback', '');
   text('utility-feedback', '');
+  text('transit-feedback', '');
   text('crew-feedback', '');
   text('greeting', '');
   text('connection', 'Connecting…');
@@ -383,6 +387,7 @@ form.onsubmit = event => {
       if (city) text('industry-feedback', msg.error);
       if (city) text('green-feedback', msg.error);
       if (city) text('utility-feedback', msg.error);
+      if (city) text('transit-feedback', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
       if (!city) socket.close(1000);
@@ -397,7 +402,8 @@ form.onsubmit = event => {
       }, renderMissions);
     }
     city = msg.city;
-    syncWorld(city.sites, city.incident, city.citizens, city.housing, city.industry, city.utilities);
+    syncWorld(city.sites, city.incident, city.citizens, city.housing, city.industry, city.utilities, city.transit);
+    renderTransit(city);
     renderProduction(city);
     renderEnvironment(city);
     renderUtilities(city);

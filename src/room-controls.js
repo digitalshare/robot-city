@@ -1,3 +1,5 @@
+import { lines, transitStatus } from './room-transit.js';
+let networkState;
 import { facilities } from './room-utilities.js';
 let utilities;
 import { plants } from './room-industry.js';
@@ -83,6 +85,11 @@ export function syncFreight(links, now) {
 
 function updateTracking() {
   if (tracking) {
+    const line = lines.find(l => l.id === tracking);
+    if (line) {
+      el('ship-info').textContent = line.name + ' · ' + transitStatus(line, networkState?.buses[line.id]);
+      return;
+    }
     const utility = facilities.find(f => f.id === tracking);
     if (utility) {
       el('ship-info').textContent = utility.name + (utilities?.installed[utility.id] ? ' · Installed' : ' · Available site');
@@ -146,6 +153,7 @@ el('streets').onclick = async () => {
     el('street').hidden = false;
     view = createWorld(seed, name);
     view.freight(freight, serverTime);
+    view.transit(networkState);
     view.build(jobs);
     view.industry(industry, utilities);
     view.alert(incident);
@@ -182,7 +190,9 @@ function message(line) {
   log.scrollTop = log.scrollHeight;
 }
 
-export function syncWorld(state, event, residents, housing, district, network) {
+export function syncWorld(state, event, residents, housing, district, network, transit) {
+  networkState = transit;
+  view?.transit(transit);
   utilities = network;
   industry = district;
   view?.industry(district, network);

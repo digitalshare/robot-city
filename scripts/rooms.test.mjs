@@ -859,3 +859,35 @@ test('utility purchases serialize, recover scrap into forecast inventory and per
   assert.ok(d.initial.city.utilities.scrap >= 1);
   assert.equal((await third.connect('Cal')).initial.city.utilities, undefined);
 });
+
+test('bus purchases serialize and an in-flight trip survives restart without duplicating fares', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  const order = { type: 'transit', operation: 'open', key: 'coral', revision: 0 };
+  a.send(order);
+  b.send(order);
+  const paid = (await a.next()).city;
+  assert.equal(paid.credits, 480);
+  assert.deepEqual((await b.next()).city, paid);
+  const loser = paid.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  await first.close();
+  const second = await start(t, file, 50);
+  const c = await second.connect('Ada', a.initial.code);
+  const moving = (await c.next(m => m.city?.transit.buses.coral.riders === 3)).city;
+  assert.equal(moving.credits, 480);
+  await second.close();
+  const third = await start(t, file, 30);
+  const d = await third.connect('Bo', a.initial.code);
+  assert.equal(d.initial.city.transit.buses.coral.riders, 3);
+  const arrival = (await d.next(m => m.city?.elapsed === 13)).city;
+  assert.equal(arrival.transit.buses.coral.delivered, 3);
+  assert.equal(arrival.credits, 486);
+  assert.equal(arrival.ledger.filter(entry => entry.label.includes('fares')).length, 1);
+  assert.equal((await third.connect('Cal')).initial.city.transit, undefined);
+});

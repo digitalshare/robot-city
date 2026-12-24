@@ -191,6 +191,15 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Public transportation and urban mobility
+
+Open **Ring road buses** in multiplayer. Opening either line costs 120 credits and 5 parts and creates all four shared stations. Coral loops from South Pier to East Works, University and West Homes. Aqua starts at University and runs in reverse. Each electric bus has 8 seats. **Expand** doubles its capacity for 70 credits and 3 parts. Both purchases must leave 100 credits.
+
+- Each station starts with three waiting riders and gains one every 10 seconds. Every 20 seconds additional demand reflects residents at West Homes and South Pier and industrial facilities at East Works. These are simulated passenger trips separate from the named residents and players.
+- Each departure takes up to one busload from the shared queue. The bus draws 0.5 kWh before leaving and waits if that would leave less than 10 kWh. The city earns 2 credits per rider on arrival at the next stop.
+- A leg normally takes 12 seconds plus station time. At 32 or more people waiting across the network, congestion halves bus speed. Each platform holds 24. The dashboard counts riders turned away. Expand or open the second line to help clear queues.
+- **Pause** holds a bus and its riders in place while queues continue to grow. **Resume** continues the trip. **Follow bus** opens the 3D view. Choose **Return to player** to regain control. Trips freeze when everyone leaves.
+
 ### Energy and environmental management
 
 In multiplayer rooms, open **Power and air quality** above Manufacturing. Every order must leave 100 credits. Installations are permanent and shared. Energy and pollution settle every 10 seconds while the room is occupied.

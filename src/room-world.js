@@ -1,3 +1,4 @@
+import { busNetwork } from './room-bus-view.js';
 import { facilities } from './room-utilities.js';
 const lots = [...plants, ...facilities];
 import { plants } from './room-industry.js';
@@ -75,6 +76,7 @@ export function createWorld(seed, name) {
   sun.position.set(65, 100, 30);
   scene.add(sun, new THREE.HemisphereLight(0xe2f6ff, 0x8eb589, 2));
   populate(scene, seed);
+  const buses = busNetwork(scene);
   const port = harbor(scene, dispose);
   let tracking;
   const resize = new ResizeObserver(() => {
@@ -195,6 +197,7 @@ export function createWorld(seed, name) {
     else camera.position.set(x - Math.sin(yaw) * back, back * 0.65, z - Math.cos(yaw) * back);
     camera.lookAt(x, 1, z);
     port.render(now, tracking, camera);
+    buses.render(now, tracking, camera);
     const plant = tracking && lots.find(p => p.id === tracking);
     if (plant) {
       const [px, pz] = plant.pos;
@@ -227,7 +230,7 @@ export function createWorld(seed, name) {
   }
   renderer.setAnimationLoop(render);
   return {
-    update, residents, freight: port.sync,
+    update, residents, freight: port.sync, transit: buses.sync,
     track(id) { tracking = id; },
     build: construction(scene),
     industry: industrialDistrict(scene),
