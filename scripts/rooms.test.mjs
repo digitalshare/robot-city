@@ -926,3 +926,46 @@ test('street passengers board together, release seats on exit and arrive at the 
   assert.ok(end.z < -50 && end.x < -15);
   await second.close();
 });
+
+test('a shared market books once, counts sales in forecasts and pays once across restarts', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  const order = { type: 'event', key: 'market', operation: 'book', delay: 10, revision: 0 };
+  a.send(order);
+  b.send(order);
+  const paid = (await a.next()).city;
+  assert.equal(paid.credits, 570);
+  assert.equal(paid.stock.supplies, 46);
+  assert.deepEqual((await b.next()).city, paid);
+  const loser = paid.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  await first.close();
+
+  const second = await start(t, file, 25);
+  const c = await second.connect('Bo', a.initial.code);
+  const live = (await c.next(m => m.city?.elapsed === 20)).city;
+  assert.equal(live.event.sales, 4);
+  assert.equal(live.event.visitors, 10);
+  assert.equal(live.credits, 570);
+  const flow = live.flows.find(f => f.time === 20);
+  assert.equal(flow.used.supplies, 2);
+  assert.equal(flow.made.supplies, 1);
+  await second.close();
+
+  const third = await start(t, file, 25);
+  const d = await third.connect('Ada', a.initial.code);
+  assert.equal(d.initial.city.event.key, 'market');
+  const settled = (await d.next(m => m.city?.elapsed === 71)).city;
+  assert.equal(settled.event, undefined);
+  assert.equal(settled.lastEvent.sales, 12);
+  assert.equal(settled.lastEvent.revenue, 174);
+  assert.equal(settled.credits, 744);
+  assert.equal(settled.ledger.filter(entry => entry.label.includes('visitors')).length, 1);
+  assert.equal((await third.connect('Cal')).initial.city.lastEvent, undefined);
+  await third.close();
+});

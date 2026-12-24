@@ -163,3 +163,13 @@ li { color:#edf8ff }
 #board-bus:enabled { background:#68e6c3; color:#082437; }
 #ride-result,#attendance { color:#87efda; }
 #ride-error { color:#ffbf80; }
+#events { margin-top:14px; background:linear-gradient(130deg,#302b51,#122843); }
+#events h2 { margin:8px 0; }
+#event-state,#event-report { color:#91f2d6; }
+#event-state.held,#event-feedback { color:#ffbc78; }
+#programs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:10px; margin:14px 0; }
+#programs > div { padding:12px; border-top:3px solid var(--accent); border-radius:10px; background:#0b2034; }
+#programs h3 { color:var(--accent); margin:0 0 6px; }
+#programs button { width:100%; padding:9px 3px; font-size:13px; }
+#event-progress { width:100%; accent-color:#85ebd7; display:block; margin:12px 0; }
+#event-live { margin-bottom:12px; }

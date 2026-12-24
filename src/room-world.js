@@ -1,3 +1,5 @@
+import { buildPlaza } from './room-event-view.js';
+import { plaza } from './room-events.js';
 import { busNetwork } from './room-bus-view.js';
 import { facilities } from './room-utilities.js';
 const lots = [...plants, ...facilities];
@@ -33,6 +35,7 @@ function populate(scene, seed) {
   world.buildings.push(...sites, ...apartments, ...lots.map(p => ({
     ...p, pos: [p.pos[0] + 2, p.pos[1] + 4], footprint: 10,
   })));
+  world.buildings.push({ ...plaza, footprint: 14 });
   buildVegetation(scene);
   const coast = initFrontierView(scene);
   const islands = generateIslands(seed);
@@ -76,6 +79,7 @@ export function createWorld(seed, name) {
   sun.position.set(65, 100, 30);
   scene.add(sun, new THREE.HemisphereLight(0xe2f6ff, 0x8eb589, 2));
   populate(scene, seed);
+  const festival = buildPlaza(scene);
   const buses = busNetwork(scene);
   const port = harbor(scene, dispose);
   let tracking;
@@ -208,6 +212,7 @@ export function createWorld(seed, name) {
       camera.position.set(px + 6, 10.5, pz + 14);
       camera.lookAt(px, 3, pz);
     }
+    festival.render(now, tracking, camera);
     camera.updateMatrixWorld();
     const placed = [];
     const width = viewport.clientWidth, height = viewport.clientHeight;
@@ -234,7 +239,7 @@ export function createWorld(seed, name) {
   }
   renderer.setAnimationLoop(render);
   return {
-    update, residents, freight: port.sync, transit: buses.sync,
+    update, residents, celebrate: festival.sync, freight: port.sync, transit: buses.sync,
     track(id) { tracking = id; },
     build: construction(scene),
     industry: industrialDistrict(scene),

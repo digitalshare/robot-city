@@ -64,6 +64,25 @@
           <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
         </section>
       </div>
+      <section id="events">
+        <div class="row"><small>CITY EVENTS</small><strong id="event-state"></strong></div>
+        <div class="row"><h2 id="event-title">Festival Plaza</h2><button id="event-camera">View plaza in 3D</button></div>
+        <div id="event-picker">
+          <p>Host six visitor waves over 60 seconds. More residents and active bus lines attract visitors. Congestion reduces turnout. Keep 100 cr after booking.</p>
+          <label>Opening time <select id="event-delay"></select></label>
+          <div id="programs"></div>
+          <p>The makers market also sells one shared supply per three visitors, rounded up each wave, for 12 cr each.</p>
+        </div>
+        <div id="event-live" hidden>
+          <progress id="event-progress" aria-label="Event progress"></progress>
+          <strong id="event-sales"></strong>
+          <p id="event-guide"></p>
+          <button id="cancel-event">Cancel booking</button>
+        </div>
+        <p>Emergencies, unsafe air and low power pause the event. The city protects its last 10 kWh.</p>
+        <div id="event-report"></div>
+        <div id="event-feedback" role="status"></div>
+      </section>
       <section id="transit">
         <div class="row"><small>PUBLIC TRANSPORT</small><strong id="traffic-state"></strong></div>
         <h2>Ring road buses</h2>

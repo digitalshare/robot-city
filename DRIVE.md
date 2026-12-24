@@ -191,6 +191,23 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### City events and festivals
+
+Open **Festival Plaza** in multiplayer. Select an opening delay of 10, 30 or 60 city seconds, then book a program. The plaza hosts one event at a time. Booking spends the setup supplies and fee immediately and must leave 100 credits. **Cancel booking** returns the fee before the opening time. Setup supplies are spent even if the event is cancelled.
+
+| Program | Setup | Energy per wave | Base visitors per wave | Admission |
+| --- | --- | --- | --- | --- |
+| Lantern festival | 60 cr + 4 supplies | 0.5 kWh | 6 | 3 cr |
+| Neon concert | 90 cr + 3 supplies | 2 kWh | 5 | 5 cr |
+| Robot cup | 75 cr + 5 supplies | 1 kWh | 7 | 3 cr |
+| Makers market | 30 cr + 2 supplies | 0.5 kWh | 4 | 1 cr |
+
+Each event runs for 60 active seconds, admitting a group at opening and every 10 seconds for six groups total. Each full group of three residents and each running bus line with power adds one visitor per wave. Congestion subtracts two. If the transit network exists, half of each wave, rounded up, joins the South Pier queue. Full stations can turn riders away.
+
+Market stalls sell one supply for every three visitors, rounded up per wave, for 12 credits each. When supplies run short the market sells what remains and records a stockout. Ticket and stall proceeds reach the treasury together at closing. The last event report subtracts the booking fee but does not price the supplies or energy used.
+
+Emergency calls, pollution of 75 or higher and insufficient power to leave 10 kWh after a wave put the event on hold. It resumes automatically. The room clock stops when everyone leaves. **View plaza in 3D** follows setup and the live celebration. **Return to player** restores street controls.
+
 ### Public transportation and urban mobility
 
 Open **Ring road buses** in multiplayer. Opening either line costs 120 credits and 5 parts and creates all four shared stations. Coral loops from South Pier to East Works, University and West Homes. Aqua starts at University and runs in reverse. Each electric bus has 8 seats. **Expand** doubles its capacity for 70 credits and 3 parts. Both purchases must leave 100 credits.
