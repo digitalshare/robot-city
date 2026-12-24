@@ -11,6 +11,7 @@ export function nearSite(player, site) {
 }
 
 export function missionError(city, site, role, name, player) {
+  if (player?.trip) return 'Finish bus trip';
   const job = city.sites?.[site.id];
   if (job?.engineer) return 'Already open';
   if (job && job.dispatcher.toLowerCase() === name.toLowerCase()) return 'Awaiting another player';

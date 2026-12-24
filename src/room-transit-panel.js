@@ -1,4 +1,5 @@
-import { stops, lines, transitStatus, transitError, waiting, congested, seats, fare, queueLimit } from './room-transit.js';
+import { dayOf } from './room-citizens.js';
+import { aboard, stops, lines, transitStatus, transitError, waiting, congested, seats, fare, queueLimit } from './room-transit.js';
 import { watchPlant } from './room-controls.js';
 
 const el = id => document.getElementById(id);
@@ -32,8 +33,11 @@ export function setupTransit(send) {
     el('bus-lines').append(card);
     return { line, fund, toggle, watch, status, detail };
   });
-  return city => {
+  return (city, passengers = []) => {
     const network = city.transit;
+    const workers = city.citizens.filter(bot => bot.attended === dayOf(city));
+    el('attendance').textContent = network ? 'Today · ' + workers.length + '/' + city.citizens.length +
+      ' reached work · ' + workers.filter(bot => bot.onTime).length + ' arrived by bus in time for extra output' : '';
     el('traffic-state').textContent = !network ? 'No service' : congested(network) ? 'Congested · half speed' : 'Normal traffic';
     el('traffic-state').classList.toggle('busy', !!network && congested(network));
     platforms.forEach(({ value, meter }, i) => {
@@ -47,7 +51,8 @@ export function setupTransit(send) {
       const order = { type: 'transit', key: line.id };
       const error = transitError(city, bus);
       status.textContent = transitStatus(line, bus) + (error && !bus?.upgraded ? ' · ' + error : '');
-      detail.textContent = bus ? bus.riders + '/' + seats(bus) + ' aboard · ' + bus.delivered + ' delivered · ' +
+      const commuters = aboard(city, line.id) + passengers.filter(key => key === line.id).length;
+      detail.textContent = bus ? (bus.riders + commuters) + '/' + seats(bus) + ' aboard · ' + bus.delivered + ' paid trips · ' +
         bus.delivered * fare + ' cr earned' : '8 seats · 16 after expansion';
       fund.disabled = !!error;
       fund.textContent = bus?.upgraded ? 'Expanded' : bus ? 'Expand · 70 cr + 3 parts' : 'Open · 120 cr + 5 parts';

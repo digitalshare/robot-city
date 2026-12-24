@@ -156,3 +156,10 @@ li { color:#edf8ff }
   #platforms { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #bus-lines { grid-template-columns:1fr; }
 }
+#ride-panel { background:#091f33; margin:10px 0; padding:12px; border-radius:12px; }
+#ride-info { display:block; margin:4px 0 10px; }
+#ride-options:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#ride-options select { font-size:14px; max-width:100%; }
+#board-bus:enabled { background:#68e6c3; color:#082437; }
+#ride-result,#attendance { color:#87efda; }
+#ride-error { color:#ffbf80; }

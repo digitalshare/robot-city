@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RING_R } from './town/data.js';
-import { lines, stops, stationAngle, leg } from './room-transit.js';
+import { lines, stops, stationAngle, platformRadius, leg } from './room-transit.js';
 
 const navy = 0x183049, white = 0xf4f9f4, glass = 0x2c5974;
 function box(parent, color, x, y, z, w, h, d) {
@@ -40,7 +40,7 @@ function shelter(parent, index) {
   parent.add(group);
   const angle = stationAngle(index);
   group.rotation.y = angle;
-  group.position.set(64.6 * Math.sin(angle), 0.1, 64.6 * Math.cos(angle));
+  group.position.set(platformRadius * Math.sin(angle), 0.1, platformRadius * Math.cos(angle));
   box(group, navy, 0, 0.1, 0, 6, 0.2, 2.6);
   for (const x of [-2.6, 2.6]) box(group, white, x, 1.6, 0.8, 0.18, 3, 0.18);
   box(group, glass, 0, 1.65, 0.88, 5, 2.5, 0.1);

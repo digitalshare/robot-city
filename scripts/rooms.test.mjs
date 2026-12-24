@@ -891,3 +891,38 @@ test('bus purchases serialize and an in-flight trip survives restart without dup
   assert.equal(arrival.ledger.filter(entry => entry.label.includes('fares')).length, 1);
   assert.equal((await third.connect('Cal')).initial.city.transit, undefined);
 });
+
+test('street passengers board together, release seats on exit and arrive at the selected station', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  a.send({ type: 'transit', operation: 'open', key: 'coral', revision: 0 });
+  await a.next();
+  a.send({ type: 'transit', operation: 'toggle', key: 'coral', enabled: false, revision: 1 });
+  await a.next();
+  await first.close();
+
+  const second = await start(t, file, 100);
+  const c = await second.connect('Ada', a.initial.code);
+  const d = await second.connect('Bo', a.initial.code);
+  const ticket = { type: 'ride', key: 'coral', from: 0, to: 2 };
+  c.send(ticket);
+  assert.match((await c.next(m => m.error)).error, /streets/);
+  for (const client of [c, d]) client.send({ type: 'enter' });
+  await c.next(m => m.avatars?.length === 2);
+  c.send({ type: 'transit', operation: 'toggle', key: 'coral', enabled: true, revision: 2 });
+  await c.next(m => m.city?.transit.buses.coral.enabled);
+  c.send(ticket);
+  d.send(ticket);
+  await c.next(m => m.passengers?.length === 2);
+  d.send({ type: 'exit' });
+  c.send({ type: 'input', turn: 1, throttle: 1, drive: true });
+  const mid = await c.next(m => m.passengers?.length === 1 && m.city.transit.buses.coral.delivered > 0);
+  assert.equal(mid.city.credits, 480 + mid.city.transit.buses.coral.delivered * 2);
+  const end = (await c.next(m => m.avatars?.length === 1 && !m.avatars[0].trip)).avatars[0];
+  assert.equal(end.drive, false);
+  assert.ok(end.z < -50 && end.x < -15);
+  await second.close();
+});

@@ -1,3 +1,4 @@
+import { setupRides } from './room-ride-panel.js';
 import { setupTransit } from './room-transit-panel.js';
 import { facilities, capacities, newUtilities, residentDemand, utilityError, serviceBlock } from './room-utilities.js';
 import { projects as greenProjects, forecast, projectError, airLimit, batteryCapacity } from './room-environment.js';
@@ -28,6 +29,7 @@ const orders = {}, projects = {};
 const renderHall = setupHall(send);
 const renderPartners = setupPartners(send);
 const renderPurchasing = setupPurchasing(send);
+const renderRide = setupRides(send);
 const renderTransit = setupTransit(send);
 const renderProduction = setupProduction(send);
 
@@ -41,6 +43,7 @@ function send(action) {
   text('green-feedback', '');
   text('utility-feedback', '');
   text('transit-feedback', '');
+  text('ride-error', '');
   text('crew-feedback', '');
   text('greeting', '');
   socket.send(JSON.stringify({ ...action, revision: city?.revision }));
@@ -220,7 +223,8 @@ function renderCitizens() {
     if (bot.home && select.value !== bot.job) select.value = bot.job;
     const { x, z } = citizenPoint(bot.bearing);
     const metres = me ? Math.ceil(Math.hypot(x - me.x, z - me.z)) + ' m · ' : '';
-    detail.textContent = metres + bot.activity + ' · ' + bot.produced + ' units made · ' + satisfaction(city, bot) + '% satisfied';
+    const attendance = bot.attended === dayOf(city) ? (bot.onTime ? ' · Early bus bonus' : ' · Attended') : '';
+    detail.textContent = (bot.commute?.line ? '' : metres) + bot.activity + attendance + ' · ' + bot.produced + ' units made · ' + satisfaction(city, bot) + '% satisfied';
     const error = greetingError(city, bot, me);
     button.disabled = !!error;
     button.textContent = error || 'Say hello';
@@ -288,6 +292,7 @@ function renderRescue() {
 
 function renderMissions(player) {
   me = player;
+  renderRide(city, me);
   renderCitizens();
   renderRescue();
   for (const { site, detail, status, button } of missions) {
@@ -370,6 +375,7 @@ form.onsubmit = event => {
   text('green-feedback', '');
   text('utility-feedback', '');
   text('transit-feedback', '');
+  text('ride-error', '');
   text('crew-feedback', '');
   text('greeting', '');
   text('connection', 'Connecting…');
@@ -388,6 +394,7 @@ form.onsubmit = event => {
       if (city) text('green-feedback', msg.error);
       if (city) text('utility-feedback', msg.error);
       if (city) text('transit-feedback', msg.error);
+      if (city) text('ride-error', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
       if (!city) socket.close(1000);
@@ -403,7 +410,7 @@ form.onsubmit = event => {
     }
     city = msg.city;
     syncWorld(city.sites, city.incident, city.citizens, city.housing, city.industry, city.utilities, city.transit);
-    renderTransit(city);
+    renderTransit(city, msg.passengers);
     renderProduction(city);
     renderEnvironment(city);
     renderUtilities(city);

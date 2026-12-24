@@ -1,3 +1,4 @@
+import { ride, placeAtStop, applyTrips } from './room-rides.js';
 import { transitOrder, tickTransit } from './room-transit.js';
 import { utilityOrder } from './room-utilities.js';
 import { environmentOrder, runEnvironment } from './room-environment.js';
@@ -103,8 +104,8 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
   exchange.unload();
 
   function positions(room) {
-    const avatars = Array.from(room.avatars.values(), ({ name, color, x, z, yaw, speed, drive }) =>
-      ({ name, color, x, z, yaw, speed, drive }));
+    const avatars = Array.from(room.avatars.values(), ({ name, color, x, z, yaw, speed, drive, trip }) =>
+      ({ name, color, x, z, yaw, speed, drive, trip }));
     const data = JSON.stringify({ type: 'positions', avatars });
     for (const client of room.avatars.keys()) {
       if (client.readyState === WebSocket.OPEN && client.bufferedAmount < 65536) client.send(data);
@@ -132,13 +133,20 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
     } else if (msg.type === 'enter') {
       if (room.avatars.has(client)) return;
       room.inside ??= roomTerrain(room.seed);
-      room.avatars.set(client, spawn(room.avatars, name));
+      const player = spawn(room.avatars, name);
+      if (room.city.transit) placeAtStop(room, player, 0);
+      room.avatars.set(client, player);
+      positions(room);
+    } else if (msg.type === 'ride' || msg.type === 'leaveBus') {
+      const error = ride(room, room.avatars.get(client), msg);
+      if (error) return error;
       positions(room);
     } else if (msg.type === 'exit') {
       if (room.avatars.delete(client)) positions(room);
     } else if (msg.type === 'input') {
       const player = room.avatars.get(client);
       if (!player) return 'Enter the streets first.';
+      if (player.trip) return;
       const previous = player.drive;
       const error = input(player, msg, now);
       if (previous !== player.drive) positions(room);
@@ -149,7 +157,8 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
   function broadcast(room) {
     const { region, firms, ...city } = room.city;
     const roles = Object.fromEntries([...room.players].map(([peer, name]) => [name, peer.role]));
-    const payload = JSON.stringify({ code: room.code, tradeId: room.tradeId, serverTime: clock(), seed: room.seed, players: [...room.players.values()], roles, city });
+    const passengers = [...room.avatars.values()].filter(p => p.trip?.aboard).map(p => p.trip.key);
+    const payload = JSON.stringify({ passengers, code: room.code, tradeId: room.tradeId, serverTime: clock(), seed: room.seed, players: [...room.players.values()], roles, city });
     for (const client of room.players.keys()) {
       if (client.readyState === WebSocket.OPEN) client.send(payload);
     }
@@ -158,11 +167,13 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
   // A single synchronous compare-and-swap commits the entire change before any client sees it.
   function commit(room, action, client) {
     const city = structuredClone(room.city);
+    const trips = new Map();
     if (action) {
       // Concurrent votes bind to the ballot ID, independent of other players' orders.
       if (action.type !== 'vote' && action.revision !== city.revision) return 'City changed. Review the latest figures and retry.';
       const name = room.players.get(client);
-      const error = command(city, action, name, client.role, room.avatars.get(client), [...room.players.values()]);
+      const player = room.avatars.get(client);
+      const error = command(city, action, name, client.role, player?.trip ? null : player, [...room.players.values()]);
       if (error) return error;
       // Closing a ballot also records a city-wide outcome after the final vote.
       const closed = action.type === 'vote' && !city.government.ballot;
@@ -173,7 +184,10 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
       advance(city);
       const fiscalChange = tickGovernment(city);
       const changed = tickHousing(city);
-      const transitChange = tickTransit(city);
+      for (const player of room.avatars.values()) {
+        if (player.trip) trips.set(player, { ...player.trip });
+      }
+      const transitChange = tickTransit(city, [...trips.values()]);
       if (expireCall(city) || transitChange || fiscalChange || changed || city.elapsed % 10 === 0 || (project && !city.project)) city.revision++;
     }
     measure(city, room.city, !action);
@@ -195,6 +209,10 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
     }
     room.saved = next;
     room.city = city;
+    if (trips.size) {
+      applyTrips(room, trips);
+      positions(room);
+    }
     broadcast(room);
   }
 

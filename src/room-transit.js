@@ -24,3 +24,28 @@ export function transitError(city, bus) {
 
 export const waiting = network => network.waiting.reduce((sum, n) => sum + n, 0);
 export const congested = network => waiting(network) >= 32;
+
+export const platformRadius = 64.6;
+export const boardingRange = 7;
+export function nearestStop(player) {
+  return stops.map((name, index) => {
+    const a = stationAngle(index);
+    const dx = platformRadius * Math.sin(a) - player.x, dz = platformRadius * Math.cos(a) - player.z;
+    const turn = Math.atan2(dx, dz) - player.yaw;
+    return { index, name, distance: Math.hypot(dx, dz), turn: Math.atan2(Math.sin(turn), Math.cos(turn)) };
+  }).sort((a, b) => a.distance - b.distance)[0];
+}
+
+export function rideError(city, player, key, from, to) {
+  if (!player) return 'Enter the streets first.';
+  if (player.trip) return 'Already travelling.';
+  if (player.drive) return 'Exit drive to board.';
+  if (!lines.some(l => l.id === key) || !city.transit?.buses[key]?.enabled) return 'Line unavailable.';
+  const stop = nearestStop(player);
+  if (stop.index !== from || stop.distance > boardingRange) return 'Move closer to the station.';
+  if (!Number.isInteger(to) || to < 0 || to >= stops.length || to === from) return 'Choose a different destination.';
+}
+
+export function aboard(city, key) {
+  return (city.citizens ?? []).filter(bot => bot.commute?.line === key).length;
+}

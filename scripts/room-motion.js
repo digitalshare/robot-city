@@ -29,7 +29,7 @@ export function roomTerrain(seed) {
 
 function clear(players, self, x, z) {
   for (const p of players.values()) {
-    if (p !== self && Math.hypot(p.x - x, p.z - z) < 1.8) return false;
+    if (p !== self && !p.trip?.aboard && Math.hypot(p.x - x, p.z - z) < 1.8) return false;
   }
   return true;
 }

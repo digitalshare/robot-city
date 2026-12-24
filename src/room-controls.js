@@ -1,5 +1,5 @@
 import { lines, transitStatus } from './room-transit.js';
-let networkState;
+let networkState, riding = false;
 import { facilities } from './room-utilities.js';
 let utilities;
 import { plants } from './room-industry.js';
@@ -11,7 +11,7 @@ const keys = new Set();
 let name, seed, view, onMove, jobs, incident, locals, blocks, transmit, driving, pulse, generation = 0;
 
 function controls() {
-  if (!view) return;
+  if (!view || riding) return;
   const down = (code, arrow) => Number(keys.has(code) || keys.has(arrow));
   transmit({ type: 'input', drive: driving,
     throttle: down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown'),
@@ -27,7 +27,7 @@ function stop() {
 }
 
 function key(event) {
-  if (!view || tracking || event.target.matches('input,select,textarea') ||
+  if (!view || riding || tracking || event.target.matches('input,select,textarea') ||
       !/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(event.code)) return;
   event.preventDefault();
   if (event.repeat) return;
@@ -71,7 +71,7 @@ function follow(id) {
   tracking = id;
   view?.track(id);
   el('ship-camera').hidden = !id;
-  el('street-controls').hidden = !!id;
+  el('street-controls').hidden = !!id || !!riding;
   if (id) stop();
 }
 el('back-to-city').onclick = () => follow(null);
@@ -125,6 +125,7 @@ export async function watchShip(id) {
 }
 
 function exit() {
+  riding = false;
   follow(null);
   generation++;
   onMove?.(null);
@@ -222,8 +223,16 @@ export function receive(msg) {
   if (msg.type === 'positions' && view) {
     view.update(msg.avatars);
     const me = msg.avatars.find(p => p.name === name);
+    if (riding !== !!me?.trip) {
+      riding = !!me?.trip;
+      clearInterval(pulse);
+      keys.clear();
+      follow(null);
+      driving = !!me?.drive;
+      showMode();
+    }
     onMove(me);
     if (me) el('street-status').textContent = msg.avatars.length + ' on the streets · ' +
-      (me.drive ? 'Driving' : 'Robot') + ' · ' + Math.round(Math.abs(me.speed) * 3.6) + ' km/h';
+      (me.trip ? (me.trip.aboard ? 'On bus' : 'At station') : me.drive ? 'Driving' : 'Robot') + ' · ' + Math.round(Math.abs(me.speed) * 3.6) + ' km/h';
   }
 }

@@ -120,7 +120,8 @@ export function createWorld(seed, name) {
       actor.label = profile.name + ' · ' + profile.job;
       actor.badge.textContent = overhead ? profile.name : actor.label;
       const { x, z } = citizenPoint(bot.bearing);
-      if (!actor.target) actor.group.position.set(x, 0.12, z);
+      actor.group.visible = !bot.commute?.line;
+      if (!actor.target || !actor.group.visible) actor.group.position.set(x, 0.12, z);
       if (actor.target && (x !== actor.target.x || z !== actor.target.z))
         actor.group.rotation.y = Math.atan2(x - actor.target.x, z - actor.target.z);
       actor.target = { x, z };
@@ -160,6 +161,8 @@ export function createWorld(seed, name) {
     for (const p of players) {
       if (!actors.has(p.name)) add(p);
       const actor = actors.get(p.name);
+      if (actor.target?.trip?.aboard && !p.trip) actor.group.position.set(p.x, 0.12, p.z);
+      actor.group.visible = !p.trip?.aboard;
       actor.target = p;
       actor.vehicle.visible = p.drive;
       actor.robot.visible = !p.drive;
@@ -197,7 +200,8 @@ export function createWorld(seed, name) {
     else camera.position.set(x - Math.sin(yaw) * back, back * 0.65, z - Math.cos(yaw) * back);
     camera.lookAt(x, 1, z);
     port.render(now, tracking, camera);
-    buses.render(now, tracking, camera);
+    const trip = self.target.trip;
+    buses.render(now, tracking || (trip?.aboard && trip.key), camera);
     const plant = tracking && lots.find(p => p.id === tracking);
     if (plant) {
       const [px, pz] = plant.pos;
@@ -212,7 +216,7 @@ export function createWorld(seed, name) {
       point.y += 1.85;
       point.project(camera);
       const local = badge.className === 'local';
-      badge.hidden = !!tracking || Math.abs(point.z) > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1 ||
+      badge.hidden = !group.visible || !!trip?.aboard || !!tracking || Math.abs(point.z) > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1 ||
         group.position.distanceTo(self.group.position) > (local ? 32 : 65);
       if (badge.hidden) continue;
       const left = (point.x + 1) * width / 2;

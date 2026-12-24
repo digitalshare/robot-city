@@ -18,7 +18,9 @@ export function location(bearing) {
 }
 
 export function greetingError(city, bot, player) {
+  if (player?.trip) return 'Finish bus trip';
   if (!player) return 'Enter 3D city';
+  if (bot.commute?.line) return 'On the bus';
   if (bot.greeted === dayOf(city)) return 'Greeted today';
   if (bot.bonus) return 'Extra work queued';
   const { x, z } = location(bot.bearing);

@@ -21,13 +21,13 @@ export function greet(city, name, player, target) {
   record('Greeted ' + bot.name, 0, city);
 }
 
-function destination(city, profile, i) {
+function destination(city, profile, i, shift = false) {
   const lot = apartments.find(a => a.id === city.citizens[i].home);
   const offset = i < 3 ? 0 : (i - 2) * 1.6;
   const unit = lot && city.citizens.filter(b => b.home === lot.id).indexOf(city.citizens[i]);
   const home = lot ? Math.sign(lot.pos[0]) * 16 + (unit - 1) * 2 : -105 + pier(i);
   const time = city.elapsed % dayLength;
-  if (time < 40) return [pier(i), 'South pier'];
+  if (time < 40 && !shift) return [pier(i), 'South pier'];
   if (time >= 200) return [home, 'Home'];
   if (time >= 150) return [profile.breakAt + offset, profile.leisure];
   const incident = city.incident?.site;
@@ -41,9 +41,49 @@ function destination(city, profile, i) {
   return [profile.work + offset, profile.workplace];
 }
 
+// Start at the pier before the shift. A missed bus leaves time to walk.
+function commute(city, bot, profile, i) {
+  if (!city.transit) return false;
+  const time = city.elapsed % dayLength;
+  const day = dayOf(city);
+  if (bot.commute?.line) {
+    const bus = city.transit.buses[bot.commute.line];
+    if (time >= 20 && time < 150 && bus.enabled && !bus.lowPower) return true;
+    delete bot.commute;
+    bot.walkDay = day;
+  }
+  if (bot.arrived >= city.elapsed - time) {
+    if (time < 40) {
+      bot.activity = 'Early at East Works';
+      return true;
+    }
+    return false;
+  }
+  if (time < 20 || time >= 66 || bot.walkDay === day ||
+      !Object.values(city.transit.buses).some(bus => bus.enabled) ||
+      destination(city, profile, i, true)[1] !== profile.workplace) {
+    if (bot.commute?.waiting) {
+      delete bot.commute;
+      bot.walkDay = day;
+    }
+    return false;
+  }
+  const delta = ((20 - bot.bearing + 540) % 360) - 180;
+  if (Math.abs(delta) > 4) {
+    bot.bearing = (bot.bearing + Math.sign(delta) * 4 + 360) % 360;
+    bot.activity = 'Walking to South Pier station';
+  } else {
+    bot.bearing = 20;
+    bot.commute = { waiting: true };
+    bot.activity = 'Waiting for East Works bus';
+  }
+  return true;
+}
+
 export function tickCitizens(city) {
   city.citizens.forEach((bot, i) => {
     const profile = profileOf(bot);
+    if (commute(city, bot, profile, i)) return;
     const [goal, activity] = destination(city, profile, i);
     const delta = ((goal - bot.bearing + 540) % 360) - 180;
     if (Math.abs(delta) > 4) {
@@ -53,17 +93,23 @@ export function tickCitizens(city) {
     }
     bot.bearing = goal;
     bot.activity = activity;
+    if (activity === profile.workplace && bot.attended !== dayOf(city)) {
+      bot.attended = dayOf(city);
+      bot.onTime = bot.arrived >= city.elapsed - city.elapsed % dayLength && city.elapsed % dayLength <= 90;
+    }
     // Output shares the economy's ten-second revision boundary.
     if (activity !== profile.workplace || city.elapsed % 30 !== 0) return;
     const key = profile.key;
-    const units = Math.min(1 + Number(bot.bonus), stockLimit(city, key) - city.stock[key],
+    const commuteBonus = bot.onTime && bot.rewardDay !== dayOf(city);
+    const units = Math.min(1 + Number(bot.bonus) + Number(commuteBonus), stockLimit(city, key) - city.stock[key],
       Math.floor((city.power - 10) * 2));
     if (units < 1) return;
     city.stock[key] += units;
     city.power -= units / 2;
     city.production += units / 2;
     bot.produced += units;
-    if (units === 2) bot.bonus = false;
+    if (commuteBonus && units > 1 + Number(bot.bonus)) bot.rewardDay = dayOf(city);
+    if (units >= 2) bot.bonus = false;
     record(bot.name + ' produced ' + units + ' × ' + goods[key].label, 0, city);
   });
 }

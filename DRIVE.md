@@ -196,9 +196,17 @@ The shared dashboard remains available below the streets. Public works change th
 Open **Ring road buses** in multiplayer. Opening either line costs 120 credits and 5 parts and creates all four shared stations. Coral loops from South Pier to East Works, University and West Homes. Aqua starts at University and runs in reverse. Each electric bus has 8 seats. **Expand** doubles its capacity for 70 credits and 3 parts. Both purchases must leave 100 credits.
 
 - Each station starts with three waiting riders and gains one every 10 seconds. Every 20 seconds additional demand reflects residents at West Homes and South Pier and industrial facilities at East Works. These are simulated passenger trips separate from the named residents and players.
-- Each departure takes up to one busload from the shared queue. The bus draws 0.5 kWh before leaving and waits if that would leave less than 10 kWh. The city earns 2 credits per rider on arrival at the next stop.
+- Each departure takes up to one busload from the shared queue. The bus draws 0.5 kWh before leaving and waits if that would leave less than 10 kWh. The city earns 2 credits per paying rider on arrival at the next stop.
 - A leg normally takes 12 seconds plus station time. At 32 or more people waiting across the network, congestion halves bus speed. Each platform holds 24. The dashboard counts riders turned away. Expand or open the second line to help clear queues.
 - **Pause** holds a bus and its riders in place while queues continue to grow. **Resume** continues the trip. **Follow bus** opens the 3D view. Choose **Return to player** to regain control. Trips freeze when everyone leaves.
+
+### Riding the bus and commuting to work
+
+Open a bus line and choose **Enter 3D city** to start at South Pier station. If you are already on the streets, follow the station distance and turn directions. Leave drive mode and approach within 7 m on foot. Select a line and any other stop. **Board bus** or **Wait for bus** requests a seat at departure. You can cancel while waiting. The bus takes you through intermediate stops and drops you at the selected station. **Get off** returns you to the last station served, even during a pause. Leaving the 3D view or disconnecting cancels your trip.
+
+Players and named workers ride free. Through riders keep their seats. At departure, waiting players board first, then workers, then paying passengers. A full bus leaves you waiting for another departure. The camera follows your ride. You can chat and manage the city, but movement, greetings, construction missions and on-site response require leaving the bus queue or finishing your trip.
+
+Workers head to South Pier from second 20 of each 240-second day and ride to East Works. They walk the last stretch to the workplace. They walk instead if service stops or they are still waiting at second 66. **Ring road buses** shows daily attendance. A worker who reaches work by second 90 after commuting by bus can produce one extra unit that shift, subject to available power and storage. The greeting bonus still applies separately.
 
 ### Energy and environmental management
 

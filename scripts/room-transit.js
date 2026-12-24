@@ -1,4 +1,4 @@
-import { lines, stops, station, seats, fare, leg, queueLimit, congested, transitError } from '../src/room-transit.js';
+import { aboard, lines, stops, station, seats, fare, leg, queueLimit, congested, transitError } from '../src/room-transit.js';
 import { record } from '../src/town/economy.js';
 
 export function transitOrder(city, action) {
@@ -34,7 +34,7 @@ function arrivals(city, network) {
   });
 }
 
-export function tickTransit(city) {
+export function tickTransit(city, trips = []) {
   const network = city.transit;
   if (!network) return false;
   if (city.elapsed % 10 === 0) arrivals(city, network);
@@ -49,7 +49,21 @@ export function tickTransit(city) {
       bus.lowPower = city.power < 10.5;
       if (bus.lowPower) continue;
       const index = station(line, bus);
-      bus.riders = Math.min(seats(bus), network.waiting[index]);
+      let free = seats(bus) - aboard(city, line.id) - trips.filter(t => t.key === line.id && t.aboard).length;
+      for (const trip of trips) {
+        if (!free || trip.aboard || trip.key !== line.id || trip.from !== index) continue;
+        trip.aboard = true;
+        free--;
+      }
+      if (index === 0) {
+        for (const bot of city.citizens ?? []) {
+          if (!free || !bot.commute?.waiting) continue;
+          bot.commute = { line: line.id };
+          bot.activity = 'Riding ' + line.name + ' to East Works';
+          free--;
+        }
+      }
+      bus.riders = Math.min(free, network.waiting[index]);
       network.waiting[index] -= bus.riders;
       city.power -= 0.5;
       city.charging += 0.5;
@@ -59,6 +73,19 @@ export function tickTransit(city) {
     bus.distance += Math.min(speed, leg - bus.distance % leg);
     if (bus.distance % leg !== 0) continue;
     bus.dwell = 2;
+    const stop = station(line, bus);
+    for (const trip of trips) {
+      if (trip.aboard && trip.key === line.id && trip.to === stop) trip.arrived = true;
+    }
+    for (const bot of city.citizens ?? []) {
+      if (bot.commute?.line !== line.id) continue;
+      bot.bearing = 20 + stop * 90;
+      if (stop === 1) {
+        delete bot.commute;
+        bot.activity = 'Arrived at East Works';
+        bot.arrived = city.elapsed;
+      }
+    }
     if (bus.riders) {
       bus.delivered += bus.riders;
       record(line.name + ' fares · ' + stops[station(line, bus)], bus.riders * fare, city);

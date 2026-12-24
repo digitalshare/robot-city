@@ -34,6 +34,18 @@
         <section id="street" hidden>
           <div id="viewport"><div id="badges"></div></div>
           <div id="ship-camera" hidden><span id="ship-info"></span> <button id="back-to-city">Return to player</button></div>
+          <div id="ride-panel" hidden>
+            <small>STATION · FREE TRAVEL</small>
+            <div id="ride-result" role="status"></div>
+            <strong id="ride-info"></strong>
+            <div id="ride-options">
+              <select id="ride-line" aria-label="Bus line"></select>
+              <select id="ride-stop" aria-label="Destination"></select>
+              <button id="board-bus"></button>
+            </div>
+            <button id="cancel-ride" hidden></button>
+            <div id="ride-error" role="status"></div>
+          </div>
           <div id="rescue-nav" hidden></div>
           <div id="street-controls">
             <button id="drive">Drive</button>
@@ -59,6 +71,8 @@
         <div id="platforms"></div>
         <p id="ridership"></p>
         <div id="bus-lines"></div>
+        <p>Enter the 3D city with a line open to start at South Pier station. On foot, choose a line and destination within 7 m of a stop. Players and workers ride free and use seats.</p>
+        <p id="attendance"></p>
         <p>At 32 waiting, congestion doubles travel time. Expand seating or open the reverse line to clear queues. Keep 100 cr after funding.</p>
         <div id="transit-feedback" role="status"></div>
       </section>

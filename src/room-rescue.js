@@ -22,6 +22,7 @@ export const calls = [
 ].map(call => ({ ...call, pos: BUILDINGS.find(b => b.id === call.site).pos }));
 
 export function responseError(city, call, role, name, player) {
+  if (player?.trip) return 'Finish bus trip';
   const incident = city.incident;
   if (!incident || incident.site !== call.site || city.elapsed >= incident.due) return 'Call closed';
   const task = call.tasks[incident.first ? 1 : 0];
