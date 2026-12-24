@@ -173,3 +173,17 @@ li { color:#edf8ff }
 #programs button { width:100%; padding:9px 3px; font-size:13px; }
 #event-progress { width:100%; accent-color:#85ebd7; display:block; margin:12px 0; }
 #event-live { margin-bottom:12px; }
+#tourism { margin-top:14px; background:linear-gradient(130deg,#11454e,#142944); }
+#hotel-state,#hotel-report { color:#91f2d6; }
+#hotel-feedback { color:#ffbc78; }
+#waterfront { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:10px; margin:14px 0; }
+#waterfront > div { padding:12px; border-top:3px solid var(--accent); border-radius:10px; background:#0b2034; }
+#waterfront h3 { color:var(--accent); margin:0 0 6px; }
+#waterfront button { width:100%; padding:8px 2px; font-size:13px; }
+#waterfront button:last-child { margin-top:6px; background:#123247; }
+#tour-demand { margin:12px 0; color:#9adcf5; }
+#guests .row { padding:10px 0; border-top:1px solid #345974; font-size:14px; }
+#guests .row[hidden] { display:none; }
+#itinerary { font-size:14px; max-width:100%; }
+#hotel-info label { min-width:0; }
+#hotel-info .stats strong { font-size:clamp(14px,2vw,22px); }

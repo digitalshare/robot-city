@@ -1,3 +1,4 @@
+import { setupTourism } from './room-tourism-panel.js';
 import { setupEvents } from './room-event-panel.js';
 import { setupRides } from './room-ride-panel.js';
 import { setupTransit } from './room-transit-panel.js';
@@ -31,6 +32,7 @@ const renderHall = setupHall(send);
 const renderPartners = setupPartners(send);
 const renderPurchasing = setupPurchasing(send);
 const renderRide = setupRides(send);
+const renderTourism = setupTourism(send);
 const renderEvents = setupEvents(send);
 const renderTransit = setupTransit(send);
 const renderProduction = setupProduction(send);
@@ -46,6 +48,7 @@ function send(action) {
   text('utility-feedback', '');
   text('transit-feedback', '');
   text('event-feedback', '');
+  text('hotel-feedback', '');
   text('ride-error', '');
   text('crew-feedback', '');
   text('greeting', '');
@@ -379,6 +382,7 @@ form.onsubmit = event => {
   text('utility-feedback', '');
   text('transit-feedback', '');
   text('event-feedback', '');
+  text('hotel-feedback', '');
   text('ride-error', '');
   text('crew-feedback', '');
   text('greeting', '');
@@ -399,6 +403,7 @@ form.onsubmit = event => {
       if (city) text('utility-feedback', msg.error);
       if (city) text('transit-feedback', msg.error);
       if (city) text('event-feedback', msg.error);
+      if (city) text('hotel-feedback', msg.error);
       if (city) text('ride-error', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
@@ -415,6 +420,7 @@ form.onsubmit = event => {
     }
     city = msg.city;
     syncWorld(city);
+    renderTourism(city);
     renderEvents(city);
     renderTransit(city, msg.passengers);
     renderProduction(city);

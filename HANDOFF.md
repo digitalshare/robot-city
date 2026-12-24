@@ -188,3 +188,11 @@ src/room-events.js shares programs, turnout, booking limits and safety checks. s
 src/room-event-panel.js displays the booking schedule, holds and closing report. src/room-event-view.js renders a walkable plaza and four temporary sets. The crowd depicts up to 18 visitors. Stage and match animations are visual only. The concert is silent. syncWorld now takes the city snapshot.
 
 All 170 Node tests and the production build passed with the existing chunk size warning. Run node --test scripts/room-events.test.mjs scripts/rooms.test.mjs for safety, settlement, concurrent orders and restart checks. Two Chromium clients exercised bookings, cancellation, all four celebrations and a live reload with an accelerated room clock. The full screenshot suite was not run.
+
+## Milestone 33 — Tourism and hospitality
+
+The first hotel adds city.tourism to the room snapshot. src/room-tourism.js defines lots, pricing, paths and demand. scripts/room-tourism.js processes checkouts before arrivals on 30-second boundaries and samples satisfaction every 10 seconds after events, before purchasing. Supply withdrawals are measured separately from production. Group routes persist through changes and restarts. The state retains two concurrent groups at most, totals and the last receipt.
+
+src/room-tourism-panel.js manages construction, route selection and check-in controls. src/room-tourism-view.js renders the promenade and up to six representative robots per walking group. Hotel-only guests are counted indoors. Groups keep their lane and camera identity by check-in time. The four lots reserve movement footprints before construction.
+
+All 175 Node tests passed. Run node --test scripts/room-tourism.test.mjs scripts/rooms.test.mjs for operating limits, concurrency, saved groups and revenue. Production build passed with the existing bundle size warning. Two Chromium clients using an accelerated room clock verified shared construction, desktop and phone widths, reload, tours, paused check-ins and camera return after checkout. The full screenshot suite was not run.

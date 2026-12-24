@@ -969,3 +969,47 @@ test('a shared market books once, counts sales in forecasts and pays once across
   assert.equal((await third.connect('Cal')).initial.city.lastEvent, undefined);
   await third.close();
 });
+
+test('two players fund a single hotel, guests survive restart and checkout is paid once', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  const order = { type: 'tourism', key: 'bay', operation: 'build', revision: 0 };
+  a.send(order);
+  b.send(order);
+  const paid = (await a.next()).city;
+  assert.equal(paid.credits, 500);
+  assert.deepEqual((await b.next()).city, paid);
+  const loser = paid.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  a.send({ ...order, key: 'reef', revision: 1 });
+  await a.next();
+  a.send({ ...order, operation: 'route', key: 'marine', revision: 2 });
+  await a.next();
+  await first.close();
+
+  const second = await start(t, file, 25);
+  const c = await second.connect('Bo', a.initial.code);
+  const live = (await c.next(m => m.city?.elapsed === 30)).city;
+  assert.equal(live.tourism.groups[0].count, 3);
+  const flow = live.flows.find(f => f.time === 30);
+  assert.equal(flow.used.supplies, 1);
+  assert.equal(flow.made.supplies, 1);
+  await second.close();
+
+  const third = await start(t, file, 25);
+  const d = await third.connect('Ada', a.initial.code);
+  assert.deepEqual(d.initial.city.tourism.groups, live.tourism.groups);
+  const settled = (await d.next(m => m.city?.elapsed === 92)).city;
+  assert.equal(settled.tourism.served, 3);
+  assert.equal(settled.tourism.earned, 21);
+  assert.equal(settled.tourism.last.rating, 75);
+  assert.equal(settled.credits, 441);
+  assert.equal(settled.ledger.filter(entry => entry.label.includes('checked out')).length, 1);
+  assert.equal((await third.connect('Cal')).initial.city.tourism, undefined);
+  await third.close();
+});

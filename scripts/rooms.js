@@ -1,3 +1,4 @@
+import { tourismOrder, tickTourism } from './room-tourism.js';
 import { eventOrder, tickEvent } from './room-events.js';
 import { ride, placeAtStop, applyTrips } from './room-rides.js';
 import { transitOrder, tickTransit } from './room-transit.js';
@@ -21,6 +22,7 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player, players) {
   switch (action.type) {
+    case 'tourism': return tourismOrder(city, action);
     case 'event': return eventOrder(city, action);
     case 'transit': return transitOrder(city, action);
     case 'utility': return utilityOrder(city, action);
@@ -202,6 +204,11 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
       if (city.event) {
         const before = { stock: { ...city.stock } };
         if (tickEvent(city) && city.revision === room.city.revision) city.revision++;
+        measure(city, before);
+      }
+      if (city.tourism && city.elapsed % 10 === 0) {
+        const before = { stock: { ...city.stock } };
+        tickTourism(city);
         measure(city, before);
       }
       marketReview(city);

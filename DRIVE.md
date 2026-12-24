@@ -191,6 +191,25 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Tourism and hospitality
+
+Open **Waterfront promenade** in multiplayer. Start with either hotel, then build attractions and select **Next arrivals**. Construction must leave 100 credits. **View in 3D** shows each lot on the southeast coast.
+
+| Property | Cost | Benefit |
+| --- | --- | --- |
+| Bay Hotel | 100 cr + 3 parts | 6 rooms |
+| Palm Suites | 150 cr + 5 parts | 10 rooms |
+| Reef Aquarium | 80 cr + 3 parts | Reef walk adds 2 cr per guest |
+| Sky Tower | 110 cr + 4 parts | Skyline walk adds 3 cr per guest |
+
+Hotels share capacity. Every 30 city seconds a group may check in for 60 seconds. The city spends 0.5 kWh per group and one supply per three guests, rounded up. The group size is limited by available rooms, supplies and demand. Check-ins stop during emergency calls, at 75 pollution, below 10.5 kWh or without supplies. **Pause check-ins** lets existing groups finish. Turned-away guests count only when check-ins are enabled.
+
+Base demand is two guests. Each attraction and each operating bus line with power adds one. Live events add three and a last rating of 85% or more adds one. Congestion costs two guests and every 25 pollution costs one.
+
+Choose **Hotel stay** for lodging only or select a walking route. **Full promenade** includes both attractions. The route stays fixed for each group. **Follow tour** tracks visitors from reception to the sights and back. The camera returns to your player at checkout.
+
+Each stay earns 5 credits per guest plus route fees. Satisfaction starts at 65%, gains 10 points per attraction visited, 5 per active line and 10 for a live event. Congestion costs 15 points, pollution costs one per two units and a resource or safety hold costs 25. Ratings average six samples, taken every 10 seconds. At 85% or higher guests pay 2 extra credits each. At checkout the city collects the proceeds and guests join the South Pier queue if transit exists.
+
 ### City events and festivals
 
 Open **Festival Plaza** in multiplayer. Select an opening delay of 10, 30 or 60 city seconds, then book a program. The plaza hosts one event at a time. Booking spends the setup supplies and fee immediately and must leave 100 credits. **Cancel booking** returns the fee before the opening time. Setup supplies are spent even if the event is cancelled.

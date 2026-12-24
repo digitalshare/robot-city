@@ -1,3 +1,5 @@
+import { siteFor, tourKey, itinerary } from './room-tourism.js';
+let tourism, elapsed;
 import { plaza, programFor, safetyHold } from './room-events.js';
 let celebration, live;
 import { lines, transitStatus } from './room-transit.js';
@@ -87,6 +89,16 @@ export function syncFreight(links, now) {
 
 function updateTracking() {
   if (tracking) {
+    const site = siteFor(tracking);
+    if (site) {
+      el('ship-info').textContent = site.name + (tourism?.built[site.id] ? ' · Open' : ' · Available site');
+      return;
+    }
+    const group = tourism?.groups.find(g => tourKey(g) === tracking);
+    if (group) {
+      el('ship-info').textContent = itinerary(group, elapsed).label + ' · ' + group.count + (group.count === 1 ? ' guest' : ' guests');
+      return;
+    }
     if (tracking === plaza.id) {
       el('ship-info').textContent = celebration ? programFor(celebration).name + ' · ' + celebration.visitors + ' visitors' : plaza.name;
       return;
@@ -162,6 +174,7 @@ el('streets').onclick = async () => {
     view.freight(freight, serverTime);
     view.transit(networkState);
     view.celebrate(celebration, live);
+    view.waterfront(tourism, elapsed);
     view.build(jobs);
     view.industry(industry, utilities);
     view.alert(incident);
@@ -200,6 +213,9 @@ function message(line) {
 
 export function syncWorld(city) {
   const { sites: state, incident: event, citizens: residents, housing, industry: district, utilities: network, transit } = city;
+  tourism = city.tourism;
+  elapsed = city.elapsed;
+  view?.waterfront(tourism, elapsed);
   celebration = city.event;
   live = !!celebration && celebration.seconds > 0 && !safetyHold(city);
   view?.celebrate(celebration, live);

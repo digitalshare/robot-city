@@ -64,6 +64,25 @@
           <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
         </section>
       </div>
+      <section id="tourism">
+        <div class="row"><small>TOURISM &amp; HOSPITALITY</small><strong id="hotel-state"></strong></div>
+        <h2>Waterfront promenade</h2>
+        <p>Open a hotel, build attractions and choose a walk for new guests. Stays last 60 seconds. Keep 100 cr after construction.</p>
+        <div id="waterfront"></div>
+        <div id="hotel-info" hidden>
+          <div class="stats">
+            <div><small>OCCUPANCY</small><strong id="beds"></strong></div>
+            <div><small>LAST RATING</small><strong id="rating"></strong></div>
+            <div><small>REVENUE</small><strong id="hotel-revenue"></strong></div>
+          </div>
+          <div class="row"><label>Next arrivals <select id="itinerary"></select></label><button id="hotel-toggle"></button></div>
+          <p id="tour-demand"></p>
+          <div id="guests"></div>
+          <p>Every 30 seconds, check-ins use 0.5 kWh per group and 1 supply per 3 guests, rounded up. Each attraction on the route adds 10 satisfaction points. A rating of 85% earns 2 extra credits per guest at checkout.</p>
+          <div id="hotel-report"></div>
+        </div>
+        <div id="hotel-feedback" role="status"></div>
+      </section>
       <section id="events">
         <div class="row"><small>CITY EVENTS</small><strong id="event-state"></strong></div>
         <div class="row"><h2 id="event-title">Festival Plaza</h2><button id="event-camera">View plaza in 3D</button></div>
