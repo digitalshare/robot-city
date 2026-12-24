@@ -1,3 +1,4 @@
+import { utilityOrder } from './room-utilities.js';
 import { environmentOrder, runEnvironment } from './room-environment.js';
 import { industryOrder } from './room-industry.js';
 import { configure, measure, marketReview } from './room-logistics.js';
@@ -17,6 +18,7 @@ import { plans } from '../src/town/plans.js';
 
 function command(city, action, name, role, player, players) {
   switch (action.type) {
+    case 'utility': return utilityOrder(city, action);
     case 'environment': return environmentOrder(city, action);
     case 'industry': return industryOrder(city, action);
     case 'logistics': return configure(city, action);
@@ -173,7 +175,7 @@ export function attachRooms(server, filename, interval = 1000, clock = Date.now)
     }
     measure(city, room.city, !action);
     if (!action) {
-      if ((city.industry || city.environment) && city.elapsed % 10 === 0) {
+      if ((city.industry || city.environment || city.utilities) && city.elapsed % 10 === 0) {
         const before = { stock: { ...city.stock } };
         runEnvironment(city);
         measure(city, before, true);

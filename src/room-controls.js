@@ -1,3 +1,5 @@
+import { facilities } from './room-utilities.js';
+let utilities;
 import { plants } from './room-industry.js';
 let industry;
 import { voyage, routes } from './room-freight.js';
@@ -81,6 +83,11 @@ export function syncFreight(links, now) {
 
 function updateTracking() {
   if (tracking) {
+    const utility = facilities.find(f => f.id === tracking);
+    if (utility) {
+      el('ship-info').textContent = utility.name + (utilities?.installed[utility.id] ? ' · Installed' : ' · Available site');
+      return;
+    }
     const plant = plants.find(p => p.id === tracking);
     if (plant) {
       const line = industry?.plants[plant.id];
@@ -140,7 +147,7 @@ el('streets').onclick = async () => {
     view = createWorld(seed, name);
     view.freight(freight, serverTime);
     view.build(jobs);
-    view.industry(industry);
+    view.industry(industry, utilities);
     view.alert(incident);
     view.residents(locals, blocks);
     driving = false;
@@ -175,9 +182,10 @@ function message(line) {
   log.scrollTop = log.scrollHeight;
 }
 
-export function syncWorld(state, event, residents, housing, district) {
+export function syncWorld(state, event, residents, housing, district, network) {
+  utilities = network;
   industry = district;
-  view?.industry(district);
+  view?.industry(district, network);
   blocks = housing;
   locals = residents;
   view?.residents(locals, blocks);

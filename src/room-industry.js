@@ -1,3 +1,4 @@
+import { serviceBlock } from './room-utilities.js';
 import { airLimit } from './room-environment.js';
 import { goods, stockLimit } from './town/goods.js';
 
@@ -33,6 +34,8 @@ export function blocked(city, plant) {
   if (city.incident?.site === 'factory') return 'Factory fire';
   if (city.incident?.site === 'sports' && plant.id === 'medical') return 'Medical emergency';
   if (city.environment?.pollution >= airLimit) return 'Poor air · clean up or wait';
+  const shortage = serviceBlock(city.utilities);
+  if (shortage) return shortage;
   if (city.power < 10 + plant.energy) return 'Low power';
   for (const [key, count] of Object.entries(plant.inputs)) {
     if (inventory(city, key)[key] < count) return 'Waiting for ' + material(key);

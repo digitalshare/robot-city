@@ -1,3 +1,4 @@
+import { consumeUtilities, serviceUtilities } from './room-utilities.js';
 import { plants, upgrade, fundingError, blocked, inventory } from '../src/room-industry.js';
 import { record } from '../src/town/economy.js';
 
@@ -24,7 +25,9 @@ export function industryOrder(city, action) {
 }
 
 export function runIndustry(city) {
-  if (!city.industry || city.elapsed % 10) return 0;
+  if (city.elapsed % 10) return 0;
+  if (city.industry || city.utilities) serviceUtilities(city);
+  if (!city.industry) return 0;
   let emissions = 0;
   // Finish goods before refining or mining. New materials are available next cycle.
   const [mine, foundry, works, medical] = plants;
@@ -39,6 +42,7 @@ export function runIndustry(city) {
         for (const [k, n] of Object.entries(plant.outputs)) inventory(city, k)[k] += n;
         city.power -= plant.energy;
         city.production += plant.energy;
+        consumeUtilities(city.utilities);
         line.batches++;
         emissions += plant.emissions;
       }

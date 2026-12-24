@@ -67,6 +67,21 @@
         <p>Each order must leave 100 cr. Renewable power and batteries work through grid outages.</p>
         <div id="green-feedback" role="status"></div>
       </section>
+      <section id="utilities">
+        <div class="row"><small>MUNICIPAL UTILITIES</small><strong id="utility-state"></strong></div>
+        <h2>Water and recycling</h2>
+        <div class="stats">
+          <div><small>CLEAN WATER</small><strong id="water-level"></strong><progress aria-label="Clean water" id="water-meter"></progress></div>
+          <div><small>WASTEWATER</small><strong id="wastewater-level"></strong><progress aria-label="Wastewater" id="wastewater-meter"></progress></div>
+          <div><small>SCRAP</small><strong id="scrap-level"></strong><progress aria-label="Scrap" id="scrap-meter"></progress></div>
+        </div>
+        <p id="utility-demand"></p>
+        <p>Each factory batch uses 1 water and leaves 1 wastewater and 1 scrap. Excess scrap is discarded.</p>
+        <p id="utility-flow"></p>
+        <div id="utility-sites"></div>
+        <p>Construction leaves 100 cr in reserve. Utilities protect the last 10 kWh.</p>
+        <div id="utility-feedback" role="status"></div>
+      </section>
       <section id="industry">
         <div class="row"><small>INDUSTRIAL DISTRICT</small><strong id="next-batch"></strong></div>
         <h2>Manufacturing</h2>

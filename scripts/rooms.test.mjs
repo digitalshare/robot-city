@@ -826,3 +826,36 @@ test('shared clean energy purchases commit once and battery charge survives rest
   assert.equal((await third.connect('Cal')).initial.city.environment, undefined);
   await third.close();
 });
+
+test('utility purchases serialize, recover scrap into forecast inventory and persist across restarts', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  const order = { type: 'utility', key: 'recycler', revision: 0 };
+  a.send(order);
+  b.send(order);
+  const paid = (await a.next()).city;
+  assert.equal(paid.credits, 520);
+  assert.deepEqual((await b.next()).city, paid);
+  const loser = paid.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  a.send({ type: 'industry', key: 'mine', operation: 'build', revision: 1 });
+  await a.next();
+  await first.close();
+  const second = await start(t, file, 25);
+  const c = await second.connect('Ada', a.initial.code);
+  const recovered = (await c.next(m => m.city?.elapsed === 50)).city;
+  assert.equal(recovered.utilities.last.recycled, 1);
+  assert.equal(recovered.utilities.scrap, 1);
+  assert.equal(recovered.flows.find(f => f.time === 50).made.parts, 2);
+  await second.close();
+  const third = await start(t, file);
+  const d = await third.connect('Bo', a.initial.code);
+  assert.equal(d.initial.city.utilities.installed.recycler, true);
+  assert.ok(d.initial.city.utilities.scrap >= 1);
+  assert.equal((await third.connect('Cal')).initial.city.utilities, undefined);
+});

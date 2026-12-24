@@ -207,6 +207,20 @@ Night is the final 40 seconds of each 240-second city day. Renewable power and s
 
 Each completed mine or foundry batch adds 3 pollution. Each machine shop or medical batch adds 1. Air clears by 1 per cycle before the scrubber runs. A warning appears at 50. At 75 or higher, district manufacturing waits until pollution falls below 75. Other city production continues. A scrubber can offset all four facilities running one batch each. After upgrades, watch the meter and pause individual lines or hire a crew to keep air healthy.
 
+### Smart infrastructure and utilities
+
+Open **Water and recycling** in a multiplayer room. Every 10 seconds, basic service adds up to 4 clean water and removes up to 4 wastewater. The tanks each hold 24. Residents get priority and use one unit of each service per three residents, rounded up. With nine residents, basic service can sustain one industrial batch per cycle once stored reserves run out.
+
+Every completed manufacturing batch uses one clean water and produces one wastewater and one scrap. A batch waits if water runs out or the wastewater tank fills. The scrap bin holds 16 and discards overflow. Install the following facilities to increase throughput or recover parts. Each purchase must leave 100 credits.
+
+| Facility | Cost | Automatic operation per cycle |
+| --- | --- | --- |
+| Water tower | 65 cr + 2 parts | Adds 7 water for 1 kWh if fewer than 12 remain after residential use |
+| Treatment plant | 75 cr + 3 parts | Removes 7 wastewater for 1 kWh if at least 12 remain after residential use |
+| Recycling center | 80 cr + 3 parts | Converts 4 stored scrap to 1 machine part for 0.5 kWh, up to twice before manufacturing |
+
+Utilities protect the last 10 kWh. Pausing production stops recycling and manufacturing while water services continue. Recycling respects inbound freight reservations. Choose **View in 3D** to inspect each northwest lot before or after construction, then **Return to player** to resume moving.
+
 ### Industrial development and manufacturing
 
 In multiplayer rooms, open **Manufacturing**. Choose **Build** to open a facility immediately. Start with the mineral mine, then add the foundry and one or both factories. The existing city production lines keep running. **View in 3D** shows the site beside the south pier. Choose **Return to player** to resume moving.

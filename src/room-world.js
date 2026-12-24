@@ -1,3 +1,5 @@
+import { facilities } from './room-utilities.js';
+const lots = [...plants, ...facilities];
 import { plants } from './room-industry.js';
 import { industrialDistrict } from './room-industrial-view.js';
 import { harbor } from './room-ships.js';
@@ -27,7 +29,7 @@ function populate(scene, seed) {
   buildRoads(scene);
   buildBuildings(scene);
   // Keep trees clear of the inspection cameras south of the industrial lots.
-  world.buildings.push(...sites, ...apartments, ...plants.map(p => ({
+  world.buildings.push(...sites, ...apartments, ...lots.map(p => ({
     ...p, pos: [p.pos[0] + 2, p.pos[1] + 4], footprint: 10,
   })));
   buildVegetation(scene);
@@ -193,7 +195,7 @@ export function createWorld(seed, name) {
     else camera.position.set(x - Math.sin(yaw) * back, back * 0.65, z - Math.cos(yaw) * back);
     camera.lookAt(x, 1, z);
     port.render(now, tracking, camera);
-    const plant = tracking && plants.find(p => p.id === tracking);
+    const plant = tracking && lots.find(p => p.id === tracking);
     if (plant) {
       const [px, pz] = plant.pos;
       camera.position.set(px + 6, 10.5, pz + 14);

@@ -1,3 +1,4 @@
+import { facilities } from './room-utilities.js';
 import * as THREE from 'three';
 import { plants } from './room-industry.js';
 
@@ -29,7 +30,40 @@ function site(scene, plant) {
       box(root, tint, x, 0.8, z, 0.28, 0.26, 0.28);
     }
   }
-  if (plant.id === 'mine') {
+  if (plant.id === 'pump') {
+    for (const x of [-1.4, 1.4]) {
+      for (const z of [-1.4, 1.4]) cylinder(shell, steel, x, 2.35, z, 0.22, 4.5);
+      box(shell, silver, x, 2.35, 0, 0.18, 0.17, 4.9).rotation.x = 0.95;
+    }
+    cylinder(shell, tint, 0, 5.8, 0, 2.5, 3.2);
+    for (const y of [4.3, 5.2, 7.3]) cylinder(shell, ivory, 0, y, 0, 2.56, 0.22);
+    part(shell, new THREE.ConeGeometry(2.7, 1.1, 24), steel, 0, 7.95, 0);
+    cylinder(shell, tint, 0, 2.2, 0, 0.45, 4.2);
+  } else if (plant.id === 'treatment') {
+    for (const x of [-1.8, 1.8]) {
+      cylinder(shell, silver, x, 1.1, 1.25, 1.75, 2);
+      cylinder(shell, x < 0 ? 0x447276 : tint, x, 2.11, 1.25, 1.52, 0.04);
+      cylinder(shell, steel, x, 2.25, 1.25, 0.21, 0.4);
+      box(shell, ivory, x, 2.32, 1.25, 3.4, 0.15, 0.22).rotation.y = x * 0.4;
+    }
+    box(shell, ivory, 0, 1.9, -2, 6.7, 3.6, 2.5);
+    box(shell, glass, 0, 2.8, -2, 6.8, 0.9, 2.6);
+    box(shell, tint, 0, 3.8, -2, 7, 0.25, 2.8);
+  } else if (plant.id === 'recycler') {
+    box(shell, steel, 0, 2.25, -1.3, 6.7, 4.3, 4);
+    box(shell, tint, 0, 4.5, -1.3, 7, 0.35, 4.3);
+    for (const x of [-2.2, 0, 2.2]) {
+      box(shell, glass, x, 2.1, 0.75, 1.85, 3, 0.15);
+      box(shell, silver, x, 0.8, 2.4, 1.9, 1.3, 1.9);
+      box(shell, x < 0 ? 0xffbd66 : x ? 0x72ccff : tint, x, 1.5, 2.4, 2, 0.26, 2);
+    }
+    for (let i = 0; i < 3; i++) {
+      const angle = i * 2 * Math.PI / 3;
+      const arrow = new THREE.ArrowHelper(new THREE.Vector3(Math.cos(angle), Math.sin(angle), 0),
+        new THREE.Vector3(-Math.cos(angle)-Math.sin(angle)*0.6, 5.8-Math.sin(angle)+Math.cos(angle)*0.6, 0), 2, tint, 1.2, 0.86);
+      shell.add(arrow);
+    }
+  } else if (plant.id === 'mine') {
     for (const x of [-1.6, 1.6]) {
       box(shell, steel, x, 3.1, 0, 0.45, 6, 0.6);
       for (let y = 1; y <= 5; y += 2) box(shell, tint, 0, y, 0, 3.6, 0.26, 0.4);
@@ -65,6 +99,9 @@ function site(scene, plant) {
       }
     }
   }
+  if (facilities.includes(plant)) {
+    return (_, network) => { shell.visible = !!network?.installed[plant.id]; };
+  }
   for (const x of [-2.9, 2.9]) {
     cylinder(extra, silver, x, 2.9, -2.8, 0.72, 5.6);
     cylinder(extra, tint, x, 5.4, -2.8, 0.75, 0.46);
@@ -77,6 +114,6 @@ function site(scene, plant) {
 }
 
 export function industrialDistrict(scene) {
-  const updates = plants.map(p => site(scene, p));
-  return state => updates.forEach(update => update(state));
+  const updates = [...plants, ...facilities].map(p => site(scene, p));
+  return (state, network) => updates.forEach(update => update(state, network));
 }

@@ -20,7 +20,7 @@ export function environmentOrder(city, action) {
 }
 
 export function runEnvironment(city) {
-  if (city.elapsed % 10 || (!city.environment && !city.industry)) return;
+  if (city.elapsed % 10 || (!city.environment && !city.industry && !city.utilities)) return;
   const env = environment(city);
   const { solar, wind } = forecast(city, city.elapsed);
   // Route surplus to storage before curtailment. Battery transfers are not generation.
