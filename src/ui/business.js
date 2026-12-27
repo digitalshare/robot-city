@@ -136,16 +136,17 @@ export function initBusinesses(api, getConfig, closeDialogs, refresh) {
     display(null, error || 'Trade completed · ' + label);
     finish(error, label);
   };
-  function switchPage(show) {
-    el('market').classList.toggle('hidden', show);
-    el('business').classList.toggle('hidden', !show);
-    el('business-tab').setAttribute('aria-pressed', String(show));
-    el('market-tab').setAttribute('aria-pressed', String(!show));
-    if (show) local();
-    refresh();
+  const pages = ['market', 'business', 'region'];
+  for (const page of pages) {
+    el(page + '-tab').onclick = () => {
+      for (const id of pages) {
+        el(id).classList.toggle('hidden', id !== page);
+        el(id + '-tab').setAttribute('aria-pressed', String(id === page));
+      }
+      if (page === 'business') local();
+      refresh();
+    };
   }
-  el('business-tab').onclick = () => switchPage(true);
-  el('market-tab').onclick = () => switchPage(false);
   return () => {
     el('round').textContent = 'Next price update in ' + (30 - Math.floor(economy.elapsed % 30)) + 's';
     if (!el('business').classList.contains('hidden')) renderFirms();

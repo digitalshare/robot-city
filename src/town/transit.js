@@ -1,6 +1,8 @@
+import { knows } from './research.js';
 import { roadConditions, weatherState } from './weather.js';
-import { RING_R } from './data.js';
-import { drawCharge } from './economy.js';
+import { scenarios } from './emergencies.js';
+import { BUILDINGS, RING_R } from './data.js';
+import { drawCharge, economy, record } from './economy.js';
 import { stations } from './jobs.js';
 
 export const radius = RING_R + 1.5;
@@ -39,6 +41,38 @@ export function createTransit() {
 }
 export const transit = createTransit();
 
+export function repairBlocker(state) {
+  const job = economy.incident;
+  if (!job) return 'No damage reported';
+  if (job.position !== null) return 'Crew dispatched';
+  if (state.call) return 'Van on roadside call · retry when free';
+  const plan = scenarios[job.site];
+  if (economy.credits < plan.credits) return 'Insufficient credits';
+  if (economy.stock.parts < plan.parts) return 'Buy machine parts in Economy';
+  return '';
+}
+
+export function dispatchRepair(state) {
+  if (repairBlocker(state)) return false;
+  const job = economy.incident;
+  const plan = scenarios[job.site];
+  economy.stock.parts -= plan.parts;
+  record(plan.name + ' · repair · ' + plan.parts + ' parts', -plan.credits);
+  job.position = state.rescue.s / loop;
+  resumeRepair(state);
+  return true;
+}
+
+export function resumeRepair(state) {
+  const job = economy.incident;
+  if (!job || job.position === null || state.call) return;
+  // Stop on the inner lane alongside the damaged building.
+  const [x, z] = BUILDINGS.find((b) => b.id === job.site).pos;
+  const s = ahead(0, Math.atan2(x, z) * radius);
+  state.rescue.s = job.position * loop;
+  state.call = { target: { s, speed: 0 }, service: job.service, job };
+}
+
 export function dispatch(state) {
   if (state.call) return false;
   const target = state.fleet
@@ -73,8 +107,13 @@ function emergency(state, dt, blockers, conditions) {
   if (call.target.speed === 0 && gap < 0.12) {
     rescue.speed = 0;
     call.service += dt;
-    if (call.service >= 4) {
-      state.responses++;
+    if (call.job) call.job.service = call.service;
+    const plan = call.job && scenarios[call.job.site];
+    if (call.service >= (plan ? plan.seconds : 4)) {
+      if (plan) {
+        economy.incident = null;
+        record(plan.name + ' · service restored');
+      } else state.responses++;
       state.call = null;
       state.nextCall = state.time + 65;
     }
@@ -143,7 +182,7 @@ function advance(state, dt, blockers, adaptive, conditions) {
     const moved = drive(v, v.limit, gap, dt, conditions);
     v.reason = v.speed < 0.5 && gap < 1 ? reason : '';
     if (bus) {
-      v.battery = Math.max(0, v.battery - moved * 0.12);
+      v.battery = Math.max(0, v.battery - moved * (knows(economy, 'electric') ? 0.09 : 0.12));
       if (stop && v.station !== stop && ahead(v.s, stop.s) < 0.05 && reason === 'Platform') {
         v.s = stop.s;
         v.speed = 0;
@@ -156,6 +195,7 @@ function advance(state, dt, blockers, adaptive, conditions) {
     }
   }
   emergency(state, dt, blockers, conditions);
+  if (state.call?.job) state.call.job.position = state.rescue.s / loop;
 }
 export function tickTransit(state, dt, blockers = [], adaptive = false, weather = weatherState) {
   const conditions = roadConditions(weather);

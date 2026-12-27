@@ -196,6 +196,17 @@
                   <small>Preferred routine</small>
                   <p id="life-plan"></p>
                 </div>
+                <section class="life-mind" aria-label="Individual intelligence">
+                  <div><strong>Personal goal</strong><span id="life-mood"></span></div>
+                  <p id="life-goal"></p>
+                  <progress id="life-progress" aria-label="Personal goal progress"></progress>
+                  <h4>Skills</h4>
+                  <p id="life-skills"></p>
+                  <h4>Latest decision</h4>
+                  <p id="life-why"></p>
+                  <details><summary>Decision history</summary><ol id="life-decisions"></ol></details>
+                  <details><summary>Long-term memories</summary><ol id="life-highlights"></ol></details>
+                </section>
                 <h4 id="life-count">Connections</h4>
                 <div id="life-links"></div>
                 <h4>Street journal</h4>
@@ -242,6 +253,7 @@
                   <span id="rb-chat-status" class="muted">Memory-backed</span>
                 </div>
                 <div id="life-prompts" class="hidden">
+                  <button>Goal</button><button>Mood</button><button>Why</button><button>Milestones</button>
                   <button>Personality</button><button>Friends</button><button>Routine</button><button>Memories</button><button>Notes</button>
                 </div>
                 <div id="rb-chat-messages" class="rb-chat-messages"></div>
@@ -340,6 +352,97 @@
         <div class="ec-switch" id="cv-tabs" role="group" aria-label="City Hall pages">
           <button id="cv-policy" aria-pressed="true">Budget &amp; housing</button>
           <button id="cv-planning" aria-pressed="false">Development</button>
+          <button id="cv-response" aria-pressed="false">Emergencies</button>
+          <button id="cv-health" aria-pressed="false">City health</button>
+          <button id="cv-science" aria-pressed="false">Research</button>
+          <button id="cv-atlas" aria-pressed="false">World map</button>
+        </div>
+        <div id="cv-exploration" class="cv-columns hidden">
+          <section>
+            <h3>Southern archipelago</h3>
+            <canvas id="cv-chart" width="620" height="680" aria-label="World map with south pier, survey drone and settlement routes"></canvas>
+            <div id="cv-islands" role="group" aria-label="Choose island"></div>
+            <form id="cv-seed-form">
+              <label>World seed <input id="cv-seed" type="number" min="0" max="4294967295" required></label>
+              <button id="cv-apply-seed">Generate</button>
+            </form>
+          </section>
+          <section>
+            <h3 id="cv-island-name"></h3>
+            <p id="cv-survey-result"></p>
+            <p id="cv-island-stock"></p>
+            <button id="cv-survey"></button>
+            <progress id="cv-flight" max="1" aria-label="Survey progress"></progress>
+            <p id="cv-flight-info"></p>
+            <button id="cv-visit-island">View island in 3D</button>
+            <button id="cv-found">Found settlement</button>
+            <p id="cv-cost"></p>
+            <p id="cv-atlas-status" role="status"></p>
+            <small>Surveying locks the world seed. Each settlement connects to the south pier and contributes resources every 30 outdoor seconds.</small>
+          </section>
+        </div>
+        <div id="cv-research" class="cv-columns hidden">
+          <section>
+            <h3>Technology tree</h3>
+            <div id="cv-fields" role="group" aria-label="Research branches"></div>
+            <div id="cv-tree"></div>
+          </section>
+          <section>
+            <h3 id="cv-points"></h3>
+            <progress id="cv-discovered" aria-label="Discoveries" max="12"></progress>
+            <p id="cv-research-total"></p>
+            <label><input id="cv-research-auto" type="checkbox">Autonomous research</label>
+            <p>At each council meeting, unlock one affordable technology. Power shortages, low stock and active shipments take priority.</p>
+            <p id="cv-recommend" role="status"></p>
+            <h3>Robot skills</h3>
+            <p id="cv-ranks"></p>
+            <p>Each assignment earns 1 XP in its field and 1 research point, or 3 for science. At 5 and 15 XP the robot earns an extra point per rank in that field.</p>
+            <h3>Civilization history</h3>
+            <ol id="cv-chronicle"></ol>
+          </section>
+        </div>
+        <div id="cv-dashboard" class="cv-columns hidden">
+          <section>
+            <h3>City health · scores out of 100</h3>
+            <div id="cv-scores"></div>
+            <h3>Mayor’s advice</h3>
+            <p id="cv-advice"></p>
+            <label><input id="cv-hazards" type="checkbox">Automatic emergencies</label>
+            <small>Wear every 30s. Storms and low power accelerate damage. At zero, a facility fails.</small>
+            <label><input id="cv-maintenance" type="checkbox">Preventive maintenance</label>
+            <small>Service the weakest facility at 50% or below, once per meeting.</small>
+            <label><input id="cv-dispatch-auto" type="checkbox">Automatic dispatch</label>
+            <small>Send the van when free. Automatic spending keeps 100 cr in reserve.</small>
+          </section>
+          <section>
+            <h3>Facility condition</h3>
+            <p id="cv-stock"></p>
+            <div id="cv-facilities"></div>
+            <small>Service restores 100% condition for 20 cr and 1 part. Use Emergencies to repair damage.</small>
+            <details open><summary>Recent incidents and maintenance</summary><ol id="cv-events"></ol></details>
+            <details><summary>Last 12 council meetings</summary>
+              <table><thead><tr><th>Round</th><th>Health</th><th>Resilience</th><th>Mood</th><th>Wealth</th></tr></thead>
+              <tbody id="cv-history"></tbody></table>
+            </details>
+          </section>
+        </div>
+        <div id="cv-emergency" class="cv-columns hidden">
+          <section>
+            <h3>Simulate an emergency</h3>
+            <p>Start one incident at a time. Damage interrupts service until the rescue crew completes repairs.</p>
+            <div id="cv-scenarios"></div>
+            <small id="cv-reserves"></small>
+          </section>
+          <section>
+            <h3 id="cv-incident"></h3>
+            <p id="cv-impact"></p>
+            <div id="cv-repair" class="hidden">
+              <progress id="cv-restored" max="1" aria-label="Repair progress"></progress>
+              <p id="cv-crew" role="status"></p>
+              <button id="cv-dispatch">Dispatch repair crew</button>
+              <button id="cv-locate">View damaged facility ↗</button>
+            </div>
+          </section>
         </div>
         <div id="cv-projects" class="hidden">
           <div class="cv-columns">
@@ -411,8 +514,36 @@
           <div class="ec-switch" role="group" aria-label="Economic management">
             <button id="ec-market-tab" aria-pressed="true">Market &amp; power</button>
             <button id="ec-business-tab" aria-pressed="false">Businesses &amp; adviser</button>
+            <button id="ec-region-tab" aria-pressed="false">Regional trade</button>
           </div>
+          <a class="room-link" href="./rooms.html">Multiplayer rooms ↗</a>
           <span id="ec-round"></span>
+        </div>
+        <div class="ec-layout hidden" id="ec-region">
+          <section>
+            <h3>Regional routes</h3>
+            <div id="rg-map" role="group" aria-label="Select a neighboring city">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M50 50L22 20 M50 50L78 20 M50 50L50 82"/>
+              </svg>
+              <strong>Robot City</strong>
+            </div>
+            <p id="rg-total"></p>
+            <div id="rg-ships"></div>
+            <small>One shipment per route. Imports wait for storage. Exports pay on arrival.</small>
+          </section>
+          <section>
+            <h3 id="rg-name"></h3>
+            <p id="rg-profile"></p>
+            <p id="rg-relations"></p>
+            <button id="rg-treaty"></button>
+            <p id="rg-advice"></p>
+            <label>Shipment <select id="rg-item"></select></label>
+            <p id="rg-stock"></p>
+            <div id="rg-orders"></div>
+            <small id="rg-terms"></small>
+            <p role="status" id="rg-status"></p>
+          </section>
         </div>
         <div class="ec-layout hidden" id="ec-business">
           <section>

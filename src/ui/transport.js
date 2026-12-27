@@ -90,6 +90,7 @@ export function initTransport(api, close) {
     state.stops.forEach((s, i) => (stopButtons[i].textContent = s.name + ' · ' + s.waiting + ' waiting'));
     text(
       'response',
+      (state.call?.job ? 'Facility repair · ' : '') +
       (state.call ? (state.call.service ? 'On scene' : 'Responding') : 'On standby') +
         ' · ' +
         state.responses +

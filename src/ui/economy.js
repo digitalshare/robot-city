@@ -1,5 +1,6 @@
+import { initRegion } from './region.js';
 import { initBusinesses } from './business.js';
-import { economy, goods, quote, trade, importEnergy, powerCapacity } from '../town/economy.js';
+import { unitEnergy, productionLimit, generationRate, economy, goods, quote, trade, importEnergy, powerCapacity } from '../town/economy.js';
 import { world } from '../town/world.js';
 import { persistRoster } from '../town/robots.js';
 
@@ -16,6 +17,7 @@ export function initEconomy(api, getConfig, closeDialogs, openRobot) {
   const lot = el('lot');
   const receipt = el('receipt');
   const rows = [];
+  const refreshRegion = initRegion(refresh);
   const refreshBusinesses = initBusinesses(api, getConfig, closeDialogs, refresh);
   let newest;
   let lastRoutes;
@@ -122,9 +124,10 @@ export function initEconomy(api, getConfig, closeDialogs, openRobot) {
     el('meter').value = economy.power;
     write('gen', kWh(economy.generated));
     write('charging', kWh(economy.charging));
-    write('generation-rate', 'Generates up to ' + (economy.upgrades.includes('grid') ? 24 : 15) + ' kWh per minute.');
-    write('output-rate', 'Every 10 seconds each depot makes one unit at 0.5 kWh each. ' +
-      (economy.upgrades.includes('factory') ? 'The annex can make a second part. ' : '') + 'Charging reserve · 10 kWh.');
+    write('generation-rate', 'Generates up to ' + generationRate() + ' kWh per minute.');
+    write('output-rate', 'Every 10 seconds · up to ' + productionLimit(economy, 'supplies') +
+      ' supplies, ' + productionLimit(economy, 'parts') + ' machine parts and 1 kit at ' +
+      unitEnergy(economy) + ' kWh each. Charging reserve · 10 kWh.');
     write('production', kWh(economy.production));
     el('auto').checked = economy.productionEnabled;
     for (const { key, item, buttons, bar, count } of rows) {
@@ -141,6 +144,7 @@ export function initEconomy(api, getConfig, closeDialogs, openRobot) {
       }
     }
     refreshBusinesses();
+    refreshRegion();
     renderShipments();
     if (newest === economy.ledger[0] && el('ledger').childElementCount) return;
     newest = economy.ledger[0];

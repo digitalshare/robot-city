@@ -1,39 +1,18 @@
+import { sites } from '../room-sites.js';
+import { knows, newResearch, restoreResearch } from './research.js';
+import { restoreIncident, scenarios } from './emergencies.js';
 // All balances are whole credits. Energy is measured in kWh and advances on
 // the same simulation clock as shifts, including when the dashboard is closed.
-export const goods = {
-  supplies: {
-    label: 'Supplies',
-    depot: 'Warehouse & Logistics',
-    capacity: 80,
-    buy: 8,
-    sell: 5,
-    reward: 14,
-    initial: 48,
-  },
-  parts: {
-    label: 'Machine parts',
-    depot: 'Factory',
-    capacity: 60,
-    buy: 14,
-    sell: 10,
-    reward: 23,
-    initial: 32,
-  },
-  medicine: {
-    label: 'Medical kits',
-    depot: 'Hospital',
-    capacity: 40,
-    buy: 20,
-    sell: 15,
-    reward: 32,
-    initial: 24,
-  },
-};
-export const powerCapacity = 120;
+import { goods, stockLimit, powerCapacity } from './goods.js';
+import { newRegion, restoreRegion, advanceRegion } from './region.js';
+export { goods, powerCapacity };
 const period = 10;
 
 export function newEconomy() {
   return {
+    incident: null,
+    region: newRegion(),
+    research: newResearch(),
     credits: 600,
     earned: 0,
     spent: 0,
@@ -75,7 +54,10 @@ export function restoreEconomy(saved) {
     )
   ) {
     for (const key of Object.keys(fresh)) {
-      if (key !== 'firms' && key !== 'prices' && key !== 'upgrades') fresh[key] = saved[key];
+      if (key === 'research') fresh.research = restoreResearch(saved.research, saved.elapsed);
+      else if (key === 'region') fresh.region = restoreRegion(saved.region, saved.elapsed);
+      else if (key === 'incident') fresh.incident = restoreIncident(saved.incident);
+      else if (key !== 'firms' && key !== 'prices' && key !== 'upgrades') fresh[key] = saved[key];
     }
     for (const key of Object.keys(goods)) {
       const change = saved.prices?.[key];
@@ -108,30 +90,30 @@ export function restoreEconomy(saved) {
   Object.assign(economy, fresh);
 }
 
-export function record(label, amount = 0) {
-  economy.credits += amount;
-  if (amount > 0) economy.earned += amount;
-  else economy.spent -= amount;
-  economy.ledger.unshift({ time: Math.floor(economy.elapsed), label, amount });
-  economy.ledger.length = Math.min(30, economy.ledger.length);
+export function record(label, amount = 0, city = economy) {
+  city.credits += amount;
+  if (amount > 0) city.earned += amount;
+  else city.spent -= amount;
+  city.ledger.unshift({ time: Math.floor(city.elapsed), label, amount });
+  city.ledger.length = Math.min(30, city.ledger.length);
 }
 
 // Quotes are fixed within a 30-second market round. The spread stays positive.
-export function quote(key, side) {
-  return goods[key][side] + economy.prices[key];
+export function quote(key, side, city = economy) {
+  return goods[key][side] + city.prices[key];
 }
 
-function reprice() {
-  const round = Math.round(economy.elapsed / 30);
+function reprice(city) {
+  const round = Math.round(city.elapsed / 30);
   for (const [index, [key, item]] of Object.entries(goods).entries()) {
-    const scarcity = 0.5 - economy.stock[key] / item.capacity;
+    const scarcity = 0.5 - city.stock[key] / item.capacity;
     const demand = Math.sin(round * 1.3 + index * 2) * 0.12;
     const change = Math.round(item.buy * (scarcity * 0.7 + demand));
-    economy.prices[key] = Math.max(1 - item.sell, change);
+    city.prices[key] = Math.max(1 - item.sell, change);
   }
 }
 
-export function trade(key, side, quantity, expectedPrice) {
+export function trade(key, side, quantity, expectedPrice, city = economy) {
   if (
     !Object.hasOwn(goods, key) ||
     !['buy', 'sell'].includes(side) ||
@@ -142,44 +124,71 @@ export function trade(key, side, quantity, expectedPrice) {
   const item = goods[key];
   const buying = side === 'buy';
   const change = buying ? quantity : -quantity;
-  const price = quote(key, side);
+  const price = quote(key, side, city);
   if (expectedPrice !== undefined && price !== expectedPrice) return 'Price changed. Review the new quote.';
   const amount = -change * price;
-  if (economy.stock[key] + change > item.capacity) return 'Insufficient storage space.';
-  if (economy.stock[key] + change < 0) return 'Insufficient stock.';
-  if (economy.credits + amount < 0) return 'Insufficient credits.';
-  economy.stock[key] += change;
-  record((buying ? 'Bought ' : 'Sold ') + quantity + ' × ' + item.label, amount);
+  if (city.stock[key] + change > stockLimit(city, key)) return 'Insufficient storage space.';
+  if (city.stock[key] + change < 0) return 'Insufficient stock.';
+  if (city.credits + amount < 0) return 'Insufficient credits.';
+  city.stock[key] += change;
+  record((buying ? 'Bought ' : 'Sold ') + quantity + ' × ' + item.label, amount, city);
   return null;
 }
 
-export function tickEconomy(dt) {
+export function startIncident(site) {
+  if (economy.incident || !Object.hasOwn(scenarios, site)) return false;
+  economy.incident = { site, position: null, service: 0 };
+  record(scenarios[site].name + ' · damage reported');
+  return true;
+}
+
+export function generationRate(city = economy) {
+  if (city.incident?.site === 'power') return 0;
+  return (city.upgrades.includes('grid') ? 24 : 15) +
+    (knows(city, 'solar') ? 6 : 0) + (knows(city, 'fusion') ? 12 : 0);
+}
+
+export function tickEconomy(dt, city = economy) {
   if (!Number.isFinite(dt) || dt <= 0) return;
-  const end = economy.elapsed + dt;
-  while (economy.elapsed < end) {
-    const boundary = (Math.floor(economy.elapsed / period) + 1) * period;
+  const end = city.elapsed + dt;
+  while (city.elapsed < end) {
+    const boundary = (Math.floor(city.elapsed / period) + 1) * period;
     const stop = Math.min(end, boundary);
     const generated = Math.min(
-      powerCapacity - economy.power,
-      (stop - economy.elapsed) * (economy.upgrades.includes('grid') ? 0.4 : 0.25),
+      powerCapacity - city.power,
+      (stop - city.elapsed) * (generationRate(city) / 60),
     );
-    economy.generated += generated;
-    economy.power += generated;
-    economy.elapsed = stop;
-    if (stop === boundary && economy.productionEnabled) produce();
-    if (stop === boundary && boundary % 30 === 0) reprice();
+    city.generated += generated;
+    city.power += generated;
+    city.elapsed = stop;
+    if (stop === boundary && city.productionEnabled) produce(city);
+    const round = stop === boundary && boundary % 30 === 0;
+    advanceRegion(city, (label, amount) => record(label, amount, city), round);
+    if (round) reprice(city);
   }
 }
 
-function produce() {
-  // Keep the last 10 kWh for charging. Each depot can make one unit per cycle.
+export function productionLimit(city, key) {
+  if (city.sites && sites.some(s => s.output === key && city.sites[s.id]?.engineer)) return 2;
+  if (key === 'parts') return 1 + Number(city.upgrades.includes('factory')) + Number(knows(city, 'replication'));
+  if (key === 'supplies' && knows(city, 'automation')) return 2;
+  return 1;
+}
+
+export const unitEnergy = city => knows(city, 'smart') ? 0.4 : 0.5;
+
+function produce(city) {
+  const energy = unitEnergy(city);
   for (const [key, item] of Object.entries(goods)) {
-    if (economy.stock[key] >= item.capacity || economy.power < 10.5) continue;
-    const limit = key === 'parts' && economy.upgrades.includes('factory') ? 2 : 1;
-    const units = Math.min(limit, item.capacity - economy.stock[key], Math.floor((economy.power - 10) * 2));
-    economy.power -= units * 0.5;
-    economy.production += units * 0.5;
-    economy.stock[key] += units;
+    const site = city.incident?.site;
+    if (site === 'sports' && key === 'medicine') continue;
+    if ((site === 'factory' && key === 'parts') || (site === 'warehouse' && key === 'supplies')) continue;
+    const available = Math.floor((city.power - 10 + 1e-9) / energy);
+    if (available < 1) break;
+    const units = Math.min(productionLimit(city, key), stockLimit(city, key) - city.stock[key], available);
+    city.power = Math.max(10, city.power - units * energy);
+    city.production += units * energy;
+    city.stock[key] += units;
   }
 }
 
@@ -216,7 +225,7 @@ export function returnCargo(job) {
 export function settleJob(rec, destination) {
   const job = rec.job;
   if (!job.delivery) {
-    record(rec.name + ' · ' + job.duty + ' at ' + destination, 6);
+    record(rec.name + ' · ' + job.duty + ' at ' + destination, knows(economy, 'reasoning') ? 10 : 6);
     return;
   }
   // Legacy saves can contain a parcel picked up before inventory was tracked.
@@ -236,10 +245,10 @@ export function settleJob(rec, destination) {
   delete job.cargo;
 }
 
-export function importEnergy() {
-  if (economy.power + 10 > powerCapacity) return 'The grid needs 10 kWh of free capacity.';
-  if (economy.credits < 25) return 'Insufficient credits.';
-  economy.power += 10;
-  record('Imported 10 kWh', -25);
+export function importEnergy(city = economy) {
+  if (city.power + 10 > powerCapacity) return 'The grid needs 10 kWh of free capacity.';
+  if (city.credits < 25) return 'Insufficient credits.';
+  city.power += 10;
+  record('Imported 10 kWh', -25, city);
   return null;
 }

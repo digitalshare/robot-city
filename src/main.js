@@ -1,3 +1,9 @@
+import { collectIslandOutput, finishSurvey, frontier, islands, settleIsland } from './town/frontier.js';
+import { buildBridge, initFrontierView } from './town/frontier-view.js';
+import { researchMeeting, technologies } from './town/research.js';
+import { inspectCity, autoDispatch, restored } from './town/management.js';
+import { scenarios } from './town/emergencies.js';
+import { transit, resumeRepair } from './town/transit.js';
 import { development, buildingDistrict, fundWinner, finishProject, progress } from './town/development.js';
 import { initConstruction, projectLocation } from './town/construction.js';
 import { societyReport, setSocietyTime } from './town/society.js';
@@ -33,7 +39,7 @@ import {
   persistRoster, restoreRoster, welcomeResident, deployRobot, updateRobot, removeRobot,
 } from './town/robots.js';
 import {
-  initCrowd, updateCrowd, syncCrowd, crowdStats, crowdRobotPos, crowdRobotView, pickCrowdRobot,
+  addIslandChargers, initCrowd, updateCrowd, syncCrowd, crowdStats, crowdRobotPos, crowdRobotView, pickCrowdRobot,
 } from './town/crowd.js';
 import {
   typeById, resolveParts, objectMetrics, objectRadius, effectiveAttrs,
@@ -101,7 +107,10 @@ const updateAtmosphere = initAtmosphere(scene, sun, terrain.water);
 
 // Every building staffs a crew, and the crew that is not on duty inside a room walks the streets.
 // Restore saved robot identities before seeding so a project restart keeps each robot's agent key.
-restoreRoster(mountBusiness, mountHousing, mountSector);
+const frontierView = initFrontierView(scene);
+restoreRoster(mountBusiness, mountHousing, mountSector, mountIsland);
+for (const index of frontier.surveyed) frontierView.reveal(islands[index]);
+resumeRepair(transit);
 const construction = initConstruction(scene);
 construction.update();
 if (world.expansionIndex || economy.firms.length || council.blocks.length) {
@@ -180,8 +189,17 @@ function refreshVegetation() {
 function mountSector(site) {
   const sector = EXPANSIONS[world.expansionIndex];
   if (!sector) return null;
-  const index = world.expansionIndex++;
+  return mountDistrict(sector, world.expansionIndex++, site);
+}
 
+function mountIsland(island) {
+  buildBridge(scene, island);
+  const result = mountDistrict(island, island.trees, { land: frontierView.reveal(island) });
+  addIslandChargers(scene, island);
+  return result;
+}
+
+function mountDistrict(sector, index, site) {
   dockSector(sector);
   world.land.push(site?.land || buildSectorLand(scene, sector));
   buildSectorRoads(sector);
@@ -189,7 +207,7 @@ function mountSector(site) {
   const defs = [];
   for (const b of sector.buildings) {
     const def = sectorBuildingDef(sector, b);
-    addBuilding(def, site?.groups.get(def.id) || buildBuilding(scene, def));
+    addBuilding(def, site?.groups?.get(def.id) || buildBuilding(scene, def));
     defs.push(def);
   }
   // sampled after the buildings exist so their footprints clear trees
@@ -255,6 +273,15 @@ function makeMarker(color) {
   g.visible = false;
   scene.add(g);
   return g;
+}
+
+const damageMarker = makeMarker(0xff704d);
+function showDamage(job) {
+  damageMarker.visible = !!job;
+  if (!job) return;
+  const facility = defById(job.site);
+  damageMarker.position.set(facility.pos[0], 0.09, facility.pos[1]);
+  damageMarker.scale.setScalar((facility.footprint + 1) / PROBE_RADIUS);
 }
 
 function setMarkerColor(g, ok) {
@@ -1138,6 +1165,20 @@ function generateDefaultSpace(id) {
 }
 
 const ui = initUI({
+  settleIsland(index) {
+    if (mode !== 'town' || world.pendingSite || world.review) return 'Return to town and finish any placement first.';
+    const ok = settleIsland(index, island => seedCrews(mountIsland(island).defs));
+    if (!ok) return 'Check supplies, parts and credits.';
+    applyScale();
+    refreshResidents();
+    return null;
+  },
+  viewIsland(index) {
+    const [x, z] = islands[index].offset;
+    exitInterior();
+    const target = new THREE.Vector3(x, 0, z);
+    startTween(target, target.clone().add(new THREE.Vector3(55, 196, 135).multiplyScalar(Math.max(1, 1 / camera.aspect))));
+  },
   voteOnDevelopment,
   visitProject(key) {
     const location = projectLocation(key);
@@ -1458,7 +1499,8 @@ function tick(now) {
   }
 
   const t = controls.target;
-  const limit = buildingDistrict() ? Math.max(reach(), 160) : reach();
+  const limit = Math.max(reach(), buildingDistrict() ? 160 : 0,
+    frontier.surveyed.length || frontier.mission ? 350 : 0);
   const tr = Math.hypot(t.x, t.z);
   if (tr > limit) {
     t.x *= limit / tr;
@@ -1467,8 +1509,22 @@ function tick(now) {
 
   // the interior branch returned above, so the street crowd is the only walkers running here
   setSocietyTime(updateAtmosphere(camera, dt));
+  frontierView.update(camera, dt);
+  const damaged = economy.incident;
   const vehicles = updateTransit(dt, walk?.driver, camera);
+  showDamage(economy.incident);
   updateCrowd(dt, now, camera, walk?.driver, vehicles);
+  const surveyed = finishSurvey();
+  if (surveyed) {
+    frontierView.reveal(surveyed);
+    persistRoster();
+    ui.toast(surveyed.name + ' surveyed · City Hall → World map');
+  }
+  if (damaged && !economy.incident) {
+    restored(damaged.site);
+    persistRoster();
+    ui.toast(scenarios[damaged.site].name + ' · service restored');
+  }
   construction.update();
   if (development.project && progress() >= 1 && finishProject(() => openDistrict(construction.site))) {
     construction.update();
@@ -1476,13 +1532,20 @@ function tick(now) {
     ui.toast(development.report);
   }
   if (convene(constructHousing, welcomeResident)) {
+    collectIslandOutput();
+    const discovery = researchMeeting(economy, world.robots);
+    if (discovery) ui.toast('Discovered ' + technologies[discovery][0]);
+    inspectCity();
+    if (!damaged && economy.incident) ui.toast(scenarios[economy.incident.site].name + ' · City Hall → Emergencies');
+    // Pay for urgent repairs before the automatic ballot can spend the same parts.
+    autoDispatch();
     if (development.auto && !development.project) {
       const error = voteOnDevelopment();
       if (error) development.report = error;
     }
     if (council.active.includes('housing')) refreshResidents();
     else persistRoster();
-  }
+  } else if (autoDispatch()) persistRoster();
   if (pov) updatePovCamera();
   updateWalk(dt);
 

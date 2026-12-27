@@ -17,7 +17,23 @@ export function initSocialProfile(selectRobot, ask) {
     el('life-trait').textContent = profile.personality;
     el('life-period').textContent = profile.period;
     el('life-description').textContent = profile.description;
-    el('life-plan').textContent = profile.preference;
+    el('life-plan').textContent = profile.preference + ' · Break threshold ' + profile.intelligence.breakReserve + '%';
+    const { mood, goal, decisions, highlights } = profile.intelligence;
+    el('life-skills').textContent = profile.skills.join('\n');
+    el('life-mood').textContent = mood;
+    el('life-goal').textContent = goal.label + ' · ' + goal.current + ' / ' + goal.target;
+    el('life-progress').max = goal.target;
+    el('life-progress').value = goal.current;
+    el('life-why').textContent = decisions[0] || 'I’ll decide what to do after my first assignment.';
+    for (const [id, entries] of [['life-decisions', decisions], ['life-highlights', highlights]]) {
+      const list = el(id);
+      list.replaceChildren(...entries.map(text => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        return item;
+      }));
+      if (!entries.length) list.textContent = 'No entries yet.';
+    }
     el('life-count').textContent = 'Connections · ' + profile.relationships.length;
     const links = el('life-links');
     links.replaceChildren(

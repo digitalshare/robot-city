@@ -1,10 +1,14 @@
+import { train, knows } from './research.js';
+import { decide, highlight, mind } from './intelligence.js';
 import { chooseVisit, finishVisit } from './society.js';
 import { employer, firmId } from './business.js';
-import { commodity, goods, loadCargo, returnCargo, settleJob, drawCharge } from './economy.js';
+import { economy, commodity, goods, loadCargo, returnCargo, settleJob, drawCharge } from './economy.js';
 import { graphNeighbors, graphNode, ROAD_GRAPH } from './data.js';
 import { world } from './world.js';
 
 export const stations = { g0: 'South', g4: 'East', g8: 'North', g12: 'West' };
+// The bus loop uses the four original stations. Remote pads serve robots only.
+export const chargers = { ...stations };
 const duties = {
   citizen: 'Supply run',
   courier: 'Parcel delivery',
@@ -48,6 +52,8 @@ function log(job, event) {
 
 function plan(rec, job, destination) {
   delete job.visit;
+  delete job.friendVisit;
+  delete job.lowOnVisit;
   returnCargo(job);
   job.waiting = false;
   const options = world.buildings.filter((b) => b.id !== rec.home && graphNode('b:' + b.id));
@@ -69,7 +75,7 @@ export function jobFor(rec) {
     rec.job = { battery: 40 + ((seed * 17) % 61), completed: 0, history: [], station: null, charging: false };
   }
   const job = rec.job;
-  if ((job.station && !Object.hasOwn(stations, job.station)) || (!job.station && job.charging)) {
+  if ((job.station && !Object.hasOwn(chargers, job.station)) || (!job.station && job.charging)) {
     job.station = null;
     job.charging = false;
   }
@@ -100,8 +106,8 @@ export function requestCharge(rec, position) {
   if (job.station) return;
   const distance = (id) => Math.hypot(graphNode(id).x - position.x, graphNode(id).z - position.z);
   job.waiting = false;
-  job.station = Object.keys(stations).sort((a, b) => distance(a) - distance(b))[0];
-  log(job, 'Routing to ' + stations[job.station] + ' charger');
+  job.station = Object.keys(chargers).sort((a, b) => distance(a) - distance(b))[0];
+  log(job, 'Routing to ' + chargers[job.station] + ' charger');
 }
 
 export function target(job) {
@@ -125,10 +131,13 @@ export function arrive(rec, node) {
   } else {
     settleJob(rec, name(job.to));
     job.completed++;
+    train(economy, rec);
+    if (job.completed % 5 === 0) highlight(rec, 'Completed ' + job.completed + ' assignments');
+    if (job.contract && rec.wages && rec.wages % 25 === 0) highlight(rec, 'Earned ' + rec.wages + ' cr in wages');
     log(job, (job.delivery ? 'Delivered to ' : job.duty + ' at ') + name(job.to));
     const visit = chooseVisit(rec);
     if (visit) {
-      Object.assign(job, { visit: true, duty: visit.reason, to: visit.to, phase: 'travel', delivery: false });
+      Object.assign(job, { visit: true, friendVisit: !!visit.friend, duty: visit.reason, to: visit.to, phase: 'travel', delivery: false });
     } else plan(rec, job);
   }
 }
@@ -138,14 +147,23 @@ export function updateBattery(rec, position, dt, distance) {
   if (job.charging) {
     job.battery = Math.min(100, job.battery + drawCharge(Math.min(100 - job.battery, dt * 10)));
     if (job.battery >= 100) {
-      log(job, 'Recharged at ' + stations[job.station]);
+      log(job, 'Recharged at ' + chargers[job.station]);
       job.station = null;
       job.charging = false;
     }
   } else {
     // Keep enough reserve for the longest cross-sector trip to a charger.
-    job.battery = Math.max(0, job.battery - distance * (job.station ? 0.035 : 0.18));
-    if (job.battery <= 24) requestCharge(rec, position);
+    const drain = (job.station ? 0.035 : 0.18) * (knows(economy, 'battery') ? 0.8 : 1);
+    job.battery = Math.max(0, job.battery - distance * drain);
+    if (job.battery <= 24 && !job.station) {
+      if (job.visit && !job.lowOnVisit) {
+        job.lowOnVisit = true;
+        const state = mind(rec);
+        state.breakReserve = Math.min(70, state.breakReserve + 8);
+        decide(rec, 'Needed a charger on a break. Next break needs ' + state.breakReserve + '% battery.');
+      }
+      requestCharge(rec, position);
+    }
   }
 }
 
@@ -159,7 +177,7 @@ export function jobReport(rec) {
   const status = job.waiting
     ? 'Waiting for ' + item
     : job.station
-      ? (job.charging ? 'Charging at ' : 'Heading to ') + stations[job.station] + ' station'
+      ? (job.charging ? 'Charging at ' : 'Heading to ') + chargers[job.station] + ' station'
       : action;
   return {
     item,

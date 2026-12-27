@@ -1,3 +1,6 @@
+import { frontier, restoreFrontier } from './frontier.js';
+import { restoreSkills } from './research.js';
+import { management, restoreManagement } from './management.js';
 import { development, restoreDevelopment } from './development.js';
 import { restoreSocial, removeContact } from './society.js';
 import { beds, council, restoreCouncil } from './governance.js';
@@ -192,11 +195,12 @@ function saveRoster() {
       source: r.source,
       job: r.job,
       social: r.social,
+      skills: r.skills,
       wages: r.wages || 0,
       agentKey: r.agentKey || `robot:${r.id}`,
     }));
     // One atomic write includes in-transit cargo and the corresponding stock deduction.
-    localStorage.setItem(ROSTER_KEY, JSON.stringify({ robots, economy, council, seq, development: { ...development, sectors: world.expansionIndex } }));
+    localStorage.setItem(ROSTER_KEY, JSON.stringify({ robots, economy, council, management, frontier, seq, development: { ...development, sectors: world.expansionIndex } }));
   } catch {
     // Persistence is an enhancement; the in-memory roster remains authoritative for this session.
   }
@@ -206,15 +210,17 @@ export function persistRoster() {
   saveRoster();
 }
 
-export function restoreRoster(mountBusiness, mountHousing, mountSector) {
+export function restoreRoster(mountBusiness, mountHousing, mountSector, mountIsland) {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(ROSTER_KEY) || 'null'); } catch { saved = null; }
   if (Array.isArray(saved?.robots)) {
     if (Number.isSafeInteger(saved.seq)) seq = Math.max(seq, saved.seq);
     restoreEconomy(saved.economy);
+    restoreManagement(saved.management);
     if (mountBusiness) economy.firms.forEach(mountBusiness);
     restoreCouncil(saved.council, mountHousing);
     restoreDevelopment(saved.development, mountSector);
+    restoreFrontier(saved.frontier, mountIsland);
     saved = saved.robots;
   }
   if (!Array.isArray(saved)) return false;
@@ -239,6 +245,7 @@ export function restoreRoster(mountBusiness, mountHousing, mountSector) {
       agentKey: `robot:${item.id}`,
     };
     Object.assign(rec, item, { social: item.social, agentKey: item.agentKey || `robot:${item.id}` });
+    rec.skills = restoreSkills(item.skills);
     // A restored walker starts on a fresh lane and must reach its pad again.
     if (rec.job) {
       if (!Number.isFinite(rec.job.battery) || !Array.isArray(rec.job.history) || !Number.isInteger(rec.job.completed)) delete rec.job;

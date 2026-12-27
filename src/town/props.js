@@ -4,7 +4,7 @@ import { spokeDir } from './data.js';
 
 const CAR_COLORS = [0x2f6fd0, 0xd04848, 0xe8b13c, 0xeef2f5, 0x7a4fd0, 0x3aa6dd];
 
-function car(color) {
+export function car(color) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(2, 0.9, 4),
@@ -24,6 +24,7 @@ function car(color) {
   const wheelMat = new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.9 });
   for (const [wx, wz] of [[-0.9, 1.3], [0.9, 1.3], [-0.9, -1.3], [0.9, -1.3]]) {
     const w = new THREE.Mesh(wheelGeo, wheelMat);
+    w.name = 'wheel';
     w.position.set(wx, 0.42, wz);
     g.add(w);
   }

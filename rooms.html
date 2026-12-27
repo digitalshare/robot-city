@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiplayer · Robot City</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./src/rooms.css">
+</head>
+<body>
+  <header><a href="./">← Robot City</a><span id="connection">Single-player save separate</span></header>
+  <main>
+    <section id="lobby">
+      <small>ROBOT CITY / MULTIPLAYER</small>
+      <h1>Run a city together</h1>
+      <p>Explore the streets, drive and run a city with up to 12 players. The city pauses when everyone leaves.</p>
+      <form>
+        <label>Display name<input id="name" maxlength="24" required autocomplete="nickname" placeholder="Your name"></label>
+        <label>Room code<input id="code" maxlength="18" placeholder="Leave blank for a new city" autocomplete="off" spellcheck="false"></label>
+        <button class="primary" id="enter">Create city</button>
+      </form>
+      <p>Keep the code to return. Anyone with it can spend city funds. Names are self-selected.</p>
+    </section>
+    <div id="feedback" role="status"></div>
+    <div id="room" hidden>
+      <div class="row"><h1>Shared city</h1><button id="leave">Leave room</button></div>
+      <div class="row"><div>Room <strong id="invite"></strong> <button id="copy">Copy code</button></div><span id="time"></span></div>
+      <div class="row"><p id="players"></p><label>Your role <select id="role"></select></label></div>
+      <div class="row" id="street-bar">
+        <button class="primary" id="streets">Enter 3D city</button>
+        <span id="street-status" role="status"></span>
+      </div>
+      <div id="street-layout">
+        <section id="street" hidden>
+          <div id="viewport"><div id="badges"></div></div>
+          <div id="ship-camera" hidden><span id="ship-info"></span> <button id="back-to-city">Return to player</button></div>
+          <div id="ride-panel" hidden>
+            <small>STATION · FREE TRAVEL</small>
+            <div id="ride-result" role="status"></div>
+            <strong id="ride-info"></strong>
+            <div id="ride-options">
+              <select id="ride-line" aria-label="Bus line"></select>
+              <select id="ride-stop" aria-label="Destination"></select>
+              <button id="board-bus"></button>
+            </div>
+            <button id="cancel-ride" hidden></button>
+            <div id="ride-error" role="status"></div>
+          </div>
+          <div id="rescue-nav" hidden></div>
+          <div id="street-controls">
+            <button id="drive">Drive</button>
+            <button id="camera">Overhead</button>
+            <button data-key="KeyA" aria-label="Left">←</button>
+            <button data-key="KeyW" aria-label="Forward">↑</button>
+            <button data-key="KeyS" aria-label="Reverse">↓</button>
+            <button data-key="KeyD" aria-label="Right">→</button>
+          </div>
+          <p>W/S to move · A/D to turn · Arrows also work. Follow the south pier to the islands.</p>
+          <p id="locations"></p>
+        </section>
+        <section id="conversation">
+          <h2>Room chat</h2>
+          <div id="messages" role="log" aria-label="Room chat"></div>
+          <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
+        </section>
+      </div>
+      <section id="public-safety">
+        <small>PUBLIC SAFETY &amp; CRIME PREVENTION</small>
+        <h2>Police dispatch</h2>
+        <div class="stats">
+          <div><small>SAFETY</small><strong id="safety-score"></strong></div>
+          <div><small>SOLVED / MISSED</small><strong id="safety-results"></strong></div>
+          <div><small>PREVENTED</small><strong id="safety-prevented"></strong></div>
+        </div>
+        <div id="safety-status"></div>
+        <div id="precincts"></div>
+        <div id="beats" hidden></div>
+        <p>Assign one patrol per district. Each uses 0.5 kWh per 10s. Pair it with a community program to prevent scheduled incidents.</p>
+        <p>Reported cases need 15 powered seconds of investigation within 60s. A missed case costs up to 30 cr and lowers safety.</p>
+        <div id="safety-feedback" role="status"></div>
+      </section>
+      <section id="healthcare">
+        <div class="row"><small>HEALTHCARE &amp; WELLBEING</small><strong id="hospital-change"></strong></div>
+        <div class="row"><h2>City hospital</h2><button id="visit-hospital">View in 3D</button></div>
+        <div class="stats">
+          <div><small>AVG. HEALTH</small><strong id="hospital-average"></strong></div>
+          <div><small>BEDS IN USE</small><strong id="hospital-beds"></strong></div>
+          <div><small>VISITS</small><strong id="hospital-completed"></strong></div>
+        </div>
+        <div class="row"><span id="hospital-capacity"></span><button id="expand-ward"></button></div>
+        <p id="hospital-staff"></p>
+        <p>Checkups restore 15 health and prevent losses for 120s. Treatment restores 50. Care starts on arrival and takes 10 or 20 seconds at standard speed.</p>
+        <div id="patients"></div>
+        <p>Pollution of 50 or more and active emergencies reduce health. Below 50 health residents take sick leave. Poor health lowers satisfaction and can delay new arrivals.</p>
+        <div id="health-feedback" role="status"></div>
+      </section>
+      <section id="education">
+        <div class="row"><small>EDUCATION &amp; WORKFORCE</small><strong id="research-points"></strong></div>
+        <h2>Campus and careers</h2>
+        <p>Build a school and enroll a resident in Core skills. Each course uses 2 supplies. Construction and tuition must leave 100 cr.</p>
+        <div id="campuses"></div>
+        <div class="row"><label>Resident <select id="student"></select></label><strong id="student-state"></strong></div>
+        <p id="qualifications"></p>
+        <p>Classes begin on arrival. Students and specialists leave regular shifts. Emergencies and power below 10.5 kWh suspend classes and specialist work.</p>
+        <div id="courses"></div>
+        <div class="row" id="research-lab">
+          <div><small>INDUSTRIAL RESEARCH</small><p id="discovery-info"></p></div>
+          <button id="discover-tech"></button>
+        </div>
+        <div id="education-feedback" role="status"></div>
+      </section>
+      <section id="tourism">
+        <div class="row"><small>TOURISM &amp; HOSPITALITY</small><strong id="hotel-state"></strong></div>
+        <h2>Waterfront promenade</h2>
+        <p>Open a hotel, build attractions and choose a walk for new guests. Stays last 60 seconds. Keep 100 cr after construction.</p>
+        <div id="waterfront"></div>
+        <div id="hotel-info" hidden>
+          <div class="stats">
+            <div><small>OCCUPANCY</small><strong id="beds"></strong></div>
+            <div><small>LAST RATING</small><strong id="rating"></strong></div>
+            <div><small>REVENUE</small><strong id="hotel-revenue"></strong></div>
+          </div>
+          <div class="row"><label>Next arrivals <select id="itinerary"></select></label><button id="hotel-toggle"></button></div>
+          <p id="tour-demand"></p>
+          <div id="guests"></div>
+          <p>Every 30 seconds, check-ins use 0.5 kWh per group and 1 supply per 3 guests, rounded up. Each attraction on the route adds 10 satisfaction points. A rating of 85% earns 2 extra credits per guest at checkout.</p>
+          <div id="hotel-report"></div>
+        </div>
+        <div id="hotel-feedback" role="status"></div>
+      </section>
+      <section id="events">
+        <div class="row"><small>CITY EVENTS</small><strong id="event-state"></strong></div>
+        <div class="row"><h2 id="event-title">Festival Plaza</h2><button id="event-camera">View plaza in 3D</button></div>
+        <div id="event-picker">
+          <p>Host six visitor waves over 60 seconds. More residents and active bus lines attract visitors. Congestion reduces turnout. Keep 100 cr after booking.</p>
+          <label>Opening time <select id="event-delay"></select></label>
+          <div id="programs"></div>
+          <p>The makers market also sells one shared supply per three visitors, rounded up each wave, for 12 cr each.</p>
+        </div>
+        <div id="event-live" hidden>
+          <progress id="event-progress" aria-label="Event progress"></progress>
+          <strong id="event-sales"></strong>
+          <p id="event-guide"></p>
+          <button id="cancel-event">Cancel booking</button>
+        </div>
+        <p>Emergencies, unsafe air and low power pause the event. The city protects its last 10 kWh.</p>
+        <div id="event-report"></div>
+        <div id="event-feedback" role="status"></div>
+      </section>
+      <section id="transit">
+        <div class="row"><small>PUBLIC TRANSPORT</small><strong id="traffic-state"></strong></div>
+        <h2>Ring road buses</h2>
+        <p>Each departure uses 0.5 kWh and leaves 10 kWh in reserve. Earn 2 cr per passenger at the next stop.</p>
+        <div id="platforms"></div>
+        <p id="ridership"></p>
+        <div id="bus-lines"></div>
+        <p>Enter the 3D city with a line open to start at South Pier station. On foot, choose a line and destination within 7 m of a stop. Players and workers ride free and use seats.</p>
+        <p id="attendance"></p>
+        <p>At 32 waiting, congestion doubles travel time. Expand seating or open the reverse line to clear queues. Keep 100 cr after funding.</p>
+        <div id="transit-feedback" role="status"></div>
+      </section>
+      <section id="environment">
+        <div class="row"><small>ENERGY &amp; ENVIRONMENT</small><strong id="sky-phase"></strong></div>
+        <h2>Power and air quality</h2>
+        <div class="stats">
+          <div><small>GRID · kWh</small><strong id="grid-level"></strong><progress aria-label="Grid" id="grid-meter"></progress></div>
+          <div><small>BATTERY · kWh</small><strong id="battery-level"></strong><progress aria-label="Battery" id="battery-meter"></progress></div>
+          <div><small>POLLUTION</small><strong id="air-level"></strong><progress aria-label="Pollution" id="air-meter"></progress></div>
+        </div>
+        <strong id="air-state"></strong>
+        <p id="air-rule"></p>
+        <p id="energy-flow"></p>
+        <div id="green-projects"></div>
+        <p>Each order must leave 100 cr. Renewable power and batteries work through grid outages.</p>
+        <div id="green-feedback" role="status"></div>
+      </section>
+      <section id="utilities">
+        <div class="row"><small>MUNICIPAL UTILITIES</small><strong id="utility-state"></strong></div>
+        <h2>Water and recycling</h2>
+        <div class="stats">
+          <div><small>CLEAN WATER</small><strong id="water-level"></strong><progress aria-label="Clean water" id="water-meter"></progress></div>
+          <div><small>WASTEWATER</small><strong id="wastewater-level"></strong><progress aria-label="Wastewater" id="wastewater-meter"></progress></div>
+          <div><small>SCRAP</small><strong id="scrap-level"></strong><progress aria-label="Scrap" id="scrap-meter"></progress></div>
+        </div>
+        <p id="utility-demand"></p>
+        <p>Each factory batch uses 1 water and leaves 1 wastewater and 1 scrap. Excess scrap is discarded.</p>
+        <p id="utility-flow"></p>
+        <div id="utility-sites"></div>
+        <p>Construction leaves 100 cr in reserve. Utilities protect the last 10 kWh.</p>
+        <div id="utility-feedback" role="status"></div>
+      </section>
+      <section id="industry">
+        <div class="row"><small>INDUSTRIAL DISTRICT</small><strong id="next-batch"></strong></div>
+        <h2>Manufacturing</h2>
+        <p>Build the mine and foundry first. Both factories use their alloy. Materials move to the next stage each cycle. Upgrades allow two batches per cycle.</p>
+        <div id="materials" class="stats"></div>
+        <div id="plants"></div>
+        <p>Keep 100 cr after construction. Production protects 10 kWh and reserved freight space.</p>
+        <div id="industry-feedback" role="status"></div>
+      </section>
+      <section id="logistics">
+        <div class="row"><small>SUPPLY CHAINS</small><strong id="buyer-state"></strong></div>
+        <h2>Inventory forecast</h2>
+        <p>Estimated stock in 60 seconds includes inbound freight and assumes recent production and withdrawals continue.</p>
+        <form id="purchasing">
+          <div id="goods-plan"></div>
+          <div class="row">
+            <label>Limit per city minute (cr)<input id="budget-limit" type="number" min="1" max="500" required></label>
+            <label id="auto-label"><input id="auto-buy" type="checkbox">Automatic purchasing</label>
+            <button class="primary">Save purchasing plan</button>
+          </div>
+        </form>
+        <p>Reviews every 10 seconds. Set a target of 0 to skip an item. Contracts replace market orders for that item. All automatic purchases leave 100 cr in reserve.</p>
+        <div id="buyer-feedback" role="status"></div>
+      </section>
+      <section id="exchange">
+        <div class="row"><small>INTERCITY COOPERATION</small><div>Trade ID <strong id="trade-id"></strong> <button id="copy-id">Copy ID</button></div></div>
+        <h2>Trading partners</h2>
+        <p>Share your trade ID with another city on this server. Keep your room code private.</p>
+        <form id="invite-city">
+          <input id="peer-id" aria-label="Partner trade ID" placeholder="TC-…" maxlength="15" autocomplete="off" required>
+          <button>Invite city</button>
+        </form>
+        <div id="partnerships"></div>
+        <div id="exchange-status" role="status"></div>
+      </section>
+      <section id="hall">
+        <div class="row"><small>CITY HALL</small><strong id="mayor"></strong></div>
+        <div class="row"><h2>Shared budget</h2><button id="elect">Open election</button></div>
+        <p id="policy"></p>
+        <div class="stats">
+          <div><small>TAX INCOME</small><strong id="revenue"></strong></div>
+          <div><small>SERVICES</small><strong id="cost"></strong></div>
+          <div><small>NET PER MINUTE</small><strong id="balance"></strong></div>
+        </div>
+        <p id="accounts"></p>
+        <p>Players elect a mayor for four minutes. Budgets need a majority of eligible players and a majority of citizens. Votes are public.</p>
+        <div id="proposal" hidden>
+          <h3>Propose a budget</h3>
+          <label>Tax per resident per minute <select id="tax"></select></label>
+          <div id="services"></div>
+          <div class="row"><span id="estimate"></span><button class="primary" id="propose">Put to vote</button></div>
+        </div>
+        <div id="ballot" hidden>
+          <h3 id="question"></h3>
+          <p id="electorate"></p>
+          <div id="options"></div>
+        </div>
+        <p id="result" role="status"></p>
+        <p id="opinions"></p>
+        <div id="hall-error" role="alert"></div>
+      </section>
+      <section id="housing">
+        <div class="row"><small>HOUSING</small><strong id="population"></strong></div>
+        <h2>South pier apartments</h2>
+        <p id="housing-plan"></p>
+        <div id="lots"></div>
+        <div id="arrival" role="status"></div>
+        <p>New residents join the least staffed workplace. Change their jobs below.</p>
+      </section>
+      <section id="neighborhood">
+        <div class="row"><small>CITY LIFE</small><strong id="day"></strong></div>
+        <h2>Meet the locals</h2>
+        <p>Join them at the south pier each morning. Say hello within 14 m to encourage extra work on their next shift.</p>
+        <div id="locals"></div>
+        <div id="greeting" role="status"></div>
+      </section>
+      <section id="rescue">
+        <div class="row"><small>EMERGENCY RESPONSE</small><strong id="deadline"></strong></div>
+        <h2 id="call-title">Rescue missions</h2>
+        <p id="call-info"></p>
+        <div id="dispatch" class="row">
+          <select aria-label="Emergency" id="scenario"></select>
+          <button id="report">Start emergency</button>
+        </div>
+        <div id="response" hidden>
+          <progress id="remaining" aria-label="Time left"></progress>
+          <div class="row"><div id="tasks"></div><button class="primary" id="respond"></button></div>
+        </div>
+        <div id="call-result" role="status"></div>
+      </section>
+      <section id="crew">
+        <div class="row">
+          <div><small>SOUTH PIER · TEAM MISSIONS</small><h2>Build together</h2></div>
+
+        </div>
+        <p>Enter the 3D city and work within 15 m of a site. A dispatcher delivers city stock. A different player assembles the building as engineer.</p>
+        <div id="missions"></div>
+        <div id="crew-feedback" role="status"></div>
+      </section>
+      <div class="stats">
+        <section><small>TREASURY</small><strong id="credits"></strong></section>
+        <section><small>GRID RESERVE</small><strong id="power"></strong></section>
+        <section><small>BASE GENERATION</small><strong id="rate"></strong></section>
+      </div>
+      <div class="layout">
+        <div>
+          <section>
+            <div class="row"><h2>Market</h2><label>Units <select id="quantity"><option>1</option><option>5</option><option>10</option></select></label></div>
+            <p id="prices"></p>
+            <div id="market"></div>
+            <div class="row"><button id="production"></button><button id="energy">+10 kWh · 25 cr</button></div>
+          </section>
+          <section>
+            <h2>Public works</h2>
+            <p>Fund one project at a time. Keep 100 cr in reserve.</p>
+            <div id="works"></div>
+          </section>
+        </div>
+        <section><h2>City activity</h2><p>Latest 30 entries · simulation time</p><ol id="log"></ol></section>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="./src/rooms.js"></script>
+</body>
+</html>
