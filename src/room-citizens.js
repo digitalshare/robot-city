@@ -1,3 +1,4 @@
+import { averageHealth, health, sick } from './room-health.js';
 export const dayLength = 240;
 export const greetingRange = 14;
 export const citizens = [
@@ -20,6 +21,7 @@ export function location(bearing) {
 export function greetingError(city, bot, player) {
   if (player?.trip) return 'Finish bus trip';
   if (!player) return 'Enter 3D city';
+  if (bot.visit || sick(bot)) return 'Recovering';
   if (bot.study || bot.career) return 'Busy';
   if (bot.commute?.line) return 'On the bus';
   if (bot.greeted === dayOf(city)) return 'Greeted today';
@@ -63,11 +65,12 @@ export function conditions(city) {
     issues.push('Low supplies or medical kits');
   }
   if (!city.productionEnabled) { score -= 15; issues.push('Production paused'); }
+  if (city.citizens?.length && averageHealth(city) < 60) issues.push('Low resident health');
   return { score, issues };
 }
 
 export function satisfaction(city, bot) {
-  return Math.min(100, Math.max(0, conditions(city).score + (bot.greeted === dayOf(city) ? 10 : 0)));
+  return Math.min(100, Math.max(0, conditions(city).score - Math.max(0, 90 - health(bot)) + (bot.greeted === dayOf(city) ? 10 : 0)));
 }
 
 export function population(city) {

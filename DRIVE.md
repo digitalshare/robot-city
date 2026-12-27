@@ -191,6 +191,21 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Healthcare and public wellbeing
+
+Open **City hospital** in multiplayer to see resident health, occupied beds and completed visits. New residents and older saves start at 90 health. Every 30 occupied city seconds, residents gain 2 health in clean conditions. Pollution of 50–74 costs 8 health instead. Pollution of 75 or higher costs 14. An active emergency costs 6 health in place of normal recovery or in addition to pollution losses. Resolving calls promptly limits exposure.
+
+Each point below 90 health reduces individual satisfaction by one point. Low average satisfaction can pause housing arrivals. Below 50 health, residents take sick leave from regular work, classes and specialist posts. They resume once health returns to 50 or higher.
+
+| Appointment | Medical kits | Standard care time | Benefit |
+| --- | --- | --- | --- |
+| Checkup | 1 | 10s | Restore 15 health and prevent health losses for 120s after discharge |
+| Treatment | 3 | 20s | Restore 50 health |
+
+Choose an appointment next to a resident. Wait for anyone riding a bus to finish the trip. Booking consumes the kits and reserves a bed immediately. The patient walks to the hospital, takes a break from other duties and avoids exposure until discharge. Treatment time excludes travel and pauses when grid power falls below 10.5 kWh. Health cannot exceed 100. The room clock pauses while empty.
+
+The hospital starts with two beds. Spend 90 credits and 4 parts to add two beds while keeping 100 credits in reserve. Opening East clinic adds one more. A stadium medical emergency reserves one bed for responders without displacing existing patients. **View in 3D** focuses on the hospital and shows occupancy.
+
 ### Education and workforce development
 
 In multiplayer **Campus and careers**, build the Community school for 65 credits and 2 parts. Select a resident, then enroll them in Core skills. The Vocational institute costs 85 credits and 3 parts. Both buildings have two student places each. The existing University takes one student at a time. **View in 3D** shows each campus.
@@ -200,6 +215,7 @@ In multiplayer **Campus and careers**, build the Community school for 65 credits
 | Core skills | Community school | 15 cr | 20s | Entry to all specialist courses |
 | Industrial engineering | Vocational institute | 35 cr | 30s | Process engineer |
 | Hotel operations | Vocational institute | 30 cr | 30s | Hotel manager |
+| Clinical robotics | University | 45 cr | 40s | Hospital physician |
 | Applied science | University | 50 cr | 40s | Researcher |
 
 Construction and tuition must leave 100 credits. Each course also uses 2 supplies. Wait for a resident already on a bus to finish their journey. A place is reserved on enrollment and the class clock starts on arrival. Emergencies and power below 10.5 kWh suspend classes and specialist work. The room clock stops when everyone leaves.
@@ -208,6 +224,7 @@ Graduates keep their qualifications and return to regular work until hired. Each
 
 - A **process engineer** requires a machine shop or medical equipment plant. Each successful batch at either factory adds one extra part or kit when there is space after incoming freight reservations.
 - A **hotel manager** requires an open hotel and increases each guest satisfaction sample by 10 points while on duty.
+- A **hospital physician** halves care time while on duty. During emergencies or the physician’s own visit, other patients receive standard care when power permits.
 - A **researcher** earns 5 points for 0.5 kWh every 10 city seconds until all three industrial discoveries are unlocked. Spend points under **Industrial research**. Smart factories costs 30 points and reduces ordinary production energy to 0.4 kWh per unit. Autonomous manufacturing costs 60 points and allows up to two supplies per cycle. Self-replicating machines costs 100 points and adds one part to ordinary production capacity. These discoveries affect the shared city's base production lines.
 
 ### Tourism and hospitality

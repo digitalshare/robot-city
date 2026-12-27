@@ -1,3 +1,4 @@
+import { hospital } from './room-health.js';
 import { buildCampuses } from './room-campus-view.js';
 import { campuses, campusFor, course } from './room-education.js';
 import { waterfront } from './room-tourism-view.js';
@@ -128,7 +129,7 @@ export function createWorld(seed, name) {
     bots.forEach((bot, i) => {
       const profile = profileOf(bot);
       const actor = locals[i] ??= addResident(profile);
-      actor.label = profile.name + ' · ' + (bot.study ? 'Student' : course(bot.career)?.role ?? profile.job);
+      actor.label = profile.name + ' · ' + (bot.visit ? 'Patient' : bot.study ? 'Student' : course(bot.career)?.role ?? profile.job);
       actor.badge.textContent = overhead ? profile.name : actor.label;
       const { x, z } = citizenPoint(bot.bearing);
       actor.group.visible = !bot.commute?.line;
@@ -218,6 +219,11 @@ export function createWorld(seed, name) {
       const [px, pz] = plant.pos;
       camera.position.set(px + 6, 10.5, pz + 14);
       camera.lookAt(px, 3, pz);
+    }
+    if (tracking === hospital.id) {
+      const [hx, hz] = hospital.pos;
+      camera.position.set(hx - 9, 15, hz + 21);
+      camera.lookAt(hx, 4, hz);
     }
     const campus = tracking && campusFor(tracking);
     if (campus) {

@@ -1,3 +1,5 @@
+import { hospital, beds, occupied } from './room-health.js';
+let hospitalStatus;
 import { campusFor } from './room-education.js';
 let education;
 import { siteFor, tourKey, itinerary } from './room-tourism.js';
@@ -91,6 +93,10 @@ export function syncFreight(links, now) {
 
 function updateTracking() {
   if (tracking) {
+    if (tracking === hospital.id) {
+      el('ship-info').textContent = hospitalStatus;
+      return;
+    }
     const campus = campusFor(tracking);
     if (campus) {
       el('ship-info').textContent = campus.name + (!campus.cost || education?.[campus.id] ? ' · Open' : ' · Available site');
@@ -221,6 +227,7 @@ function message(line) {
 
 export function syncWorld(city) {
   const { sites: state, incident: event, citizens: residents, housing, industry: district, utilities: network, transit } = city;
+  hospitalStatus = 'City hospital · ' + occupied(city) + ' / ' + beds(city) + ' beds in use';
   education = city.education;
   view?.campuses(education);
   tourism = city.tourism;

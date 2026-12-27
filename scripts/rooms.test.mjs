@@ -1052,3 +1052,41 @@ test('shared enrollment spends tuition once and resumes the same class after a r
   assert.equal((await third.connect('Cal')).initial.city.education, undefined);
   await third.close();
 });
+
+test('shared appointments reserve one bed, survive restart and discharge only once', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  const order = { type: 'health', key: 'checkup', target: 'Pip', revision: 0 };
+  a.send(order);
+  b.send(order);
+  const booked = (await a.next()).city;
+  assert.equal(booked.stock.medicine, 23);
+  assert.equal(booked.citizens[0].visit.remaining, 10);
+  assert.deepEqual((await b.next()).city, booked);
+  const loser = booked.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  await first.close();
+
+  const second = await start(t, file, 35);
+  const c = await second.connect('Ada', a.initial.code);
+  const mid = (await c.next(m => m.city?.citizens[0].visit?.remaining === 9)).city;
+  assert.equal(mid.citizens[0].bearing, 157);
+  await second.close();
+
+  const third = await start(t, file, 25);
+  const d = await third.connect('Bo', a.initial.code);
+  assert.ok(d.initial.city.citizens[0].visit.remaining <= 9);
+  const done = (await d.next(m => m.city?.elapsed === 55)).city;
+  assert.equal(done.healthcare.completed, 1);
+  assert.equal(done.citizens[0].visit, undefined);
+  assert.equal(done.citizens[0].health, 100);
+  assert.ok(done.citizens[0].protectedUntil > done.elapsed);
+  assert.equal(done.ledger.filter(row => row.label.includes('completed Checkup')).length, 1);
+  assert.equal((await third.connect('Cal')).initial.city.healthcare, undefined);
+  await third.close();
+});

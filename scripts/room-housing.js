@@ -1,3 +1,4 @@
+import { sick } from '../src/room-health.js';
 import { apartments, arrivalPeriod, citizens, housingError, housingPlan, minimumApproval,
   newcomers, population, profileOf } from '../src/room-citizens.js';
 import { goods, record } from '../src/town/economy.js';
@@ -17,7 +18,7 @@ export function buildHousing(city, id) {
 export function assign(city, name, key) {
   const bot = city.citizens.find(b => b.name === name && b.home);
   const job = citizens.find(c => c.key === key);
-  if (!bot || bot.career || bot.study || !job || bot.job === key) return 'Invalid job change.';
+  if (!bot || bot.visit || sick(bot) || bot.career || bot.study || !job || bot.job === key) return 'Invalid job change.';
   bot.job = key;
   bot.activity = 'Assigned to ' + job.workplace;
   record(name + ' assigned to ' + job.workplace, 0, city);

@@ -204,3 +204,9 @@ src/room-education.js defines campuses, courses, seats and specialist requiremen
 src/room-education-panel.js renders the campus dashboard. src/room-campus-view.js builds the school and institute on reserved northern lots. The university uses the original core building. The room inspection camera covers all three campuses.
 
 All 180 Node tests passed, including simultaneous enrollment and a server restart during class. Run node --test scripts/room-education.test.mjs scripts/rooms.test.mjs for focused checks. The production build passed with the existing bundle size warning. Two Chromium clients using an accelerated room clock verified funding, enrollment, reload, graduation, hiring, industrial research, release, desktop and mobile panel widths and the three campus views. The full screenshot suite was not run.
+
+## Milestone 35 — Healthcare and public wellbeing
+
+src/room-health.js defines appointment, bed, protection and exposure rules. scripts/room-health.js reserves medicine and beds, samples health every 30 occupied seconds and handles travel and recovery before class, commute or work logic. Optional resident fields store health, visit and protectedUntil. city.healthcare stores ward expansion and discharge totals. Older snapshots default to 90 health. Existing East clinic service adds capacity. The university’s Clinical robotics qualification unlocks a physician post. The hospital camera uses the existing hospital model. Expansion changes capacity only.
+
+All 186 Node tests passed, including competing bookings and restart during care. Run node --test scripts/room-health.test.mjs scripts/rooms.test.mjs for focused checks. Production build passed with the existing bundle size warning. Two Chromium clients using an accelerated clock verified capacity, expansion, reload, preventive protection, physician hiring, mobile and desktop widths and hospital inspection. The full screenshot suite was not run.

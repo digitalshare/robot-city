@@ -1,3 +1,5 @@
+import { setupHealthcare } from './room-health-panel.js';
+import { sick } from './room-health.js';
 import { setupEducation } from './room-education-panel.js';
 import { setupTourism } from './room-tourism-panel.js';
 import { setupEvents } from './room-event-panel.js';
@@ -33,6 +35,7 @@ const renderHall = setupHall(send);
 const renderPartners = setupPartners(send);
 const renderPurchasing = setupPurchasing(send);
 const renderRide = setupRides(send);
+const renderHealthcare = setupHealthcare(send);
 const renderEducation = setupEducation(send);
 const renderTourism = setupTourism(send);
 const renderEvents = setupEvents(send);
@@ -52,6 +55,7 @@ function send(action) {
   text('event-feedback', '');
   text('hotel-feedback', '');
   text('education-feedback', '');
+  text('health-feedback', '');
   text('ride-error', '');
   text('crew-feedback', '');
   text('greeting', '');
@@ -229,7 +233,7 @@ function renderCitizens() {
   city.citizens.forEach((bot, i) => {
     const profile = profileOf(bot);
     const { button, detail, reply, select } = neighbors[i] ??= neighbor(bot);
-    select.disabled = !!(bot.career || bot.study);
+    select.disabled = !!(bot.career || bot.study || bot.visit || sick(bot));
     if (bot.home && select.value !== bot.job) select.value = bot.job;
     const { x, z } = citizenPoint(bot.bearing);
     const metres = me ? Math.ceil(Math.hypot(x - me.x, z - me.z)) + ' m · ' : '';
@@ -388,6 +392,7 @@ form.onsubmit = event => {
   text('event-feedback', '');
   text('hotel-feedback', '');
   text('education-feedback', '');
+  text('health-feedback', '');
   text('ride-error', '');
   text('crew-feedback', '');
   text('greeting', '');
@@ -410,6 +415,7 @@ form.onsubmit = event => {
       if (city) text('event-feedback', msg.error);
       if (city) text('hotel-feedback', msg.error);
       if (city) text('education-feedback', msg.error);
+      if (city) text('health-feedback', msg.error);
       if (city) text('ride-error', msg.error);
       if (city) text('crew-feedback', msg.error);
       if (city) text('greeting', msg.error);
@@ -426,6 +432,7 @@ form.onsubmit = event => {
     }
     city = msg.city;
     syncWorld(city);
+    renderHealthcare(city);
     renderEducation(city);
     renderTourism(city);
     renderEvents(city);

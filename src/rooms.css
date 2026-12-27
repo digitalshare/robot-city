@@ -200,3 +200,12 @@ li { color:#edf8ff }
 #research-lab { background:#10243b; border-radius:10px; padding:14px; }
 #research-lab p { margin:4px 0 0; }
 #education-feedback { color:#ffbf80; }
+#healthcare { margin-top:14px; background:linear-gradient(130deg,#123d48,#132a44); }
+#healthcare h2 { margin:8px 0; }
+#hospital-change,#hospital-staff { color:#85efcf; }
+#hospital-staff { margin-top:12px; }
+#hospital-capacity { flex:1 1 240px; color:#b3cfdf; font-size:14px; }
+#patients progress { display:block; width:min(100%,270px); height:10px; accent-color:#71e1c3; }
+#patients .unwell progress { accent-color:#ff995e; }
+#patients .unwell span,#health-feedback { color:#ffbf83; }
+@media(max-width:590px) { #patients .order div { flex-basis:100%; } #patients button { flex:1; font-size:13px; } }

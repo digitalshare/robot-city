@@ -1,3 +1,4 @@
+import { sick } from './room-health.js';
 import { branches, knows } from './town/research.js';
 
 export const campuses = [
@@ -11,6 +12,8 @@ export const programs = [
     role: 'Process engineer', bearing: 26, benefit: 'One extra part or kit per factory batch when storage allows' },
   { id: 'hospitality', title: 'Hotel operations', campus: 'institute', cost: 30, duration: 30,
     role: 'Hotel manager', bearing: 55, benefit: 'Adds 10 points to guest satisfaction' },
+  { id: 'physician', title: 'Clinical robotics', campus: 'university', cost: 45, duration: 40,
+    role: 'Hospital physician', bearing: 157, benefit: 'Doubles hospital care speed while on duty' },
   { id: 'science', title: 'Applied science', campus: 'university', cost: 50, duration: 40,
     role: 'Researcher', bearing: 190, benefit: 'Earns 5 research points per 10s for 0.5 kWh' },
 ];
@@ -27,6 +30,7 @@ export function campusError(city, campus) {
 }
 
 export function studyError(city, bot, program) {
+  if (bot.visit || sick(bot)) return 'Resident recovering';
   if (bot.study) return 'Already studying';
   if (bot.career) return 'Leave specialist post first';
   if (bot.commute?.line) return 'Finish bus trip first';
@@ -41,7 +45,7 @@ export function studyError(city, bot, program) {
 
 export function careerError(city, bot, program) {
   if (!program.role || !bot.qualifications?.includes(program.id)) return 'Qualification required';
-  if (bot.study || bot.career || bot.commute?.line) return 'Resident unavailable';
+  if (bot.visit || sick(bot) || bot.study || bot.career || bot.commute?.line) return 'Resident unavailable';
   if (city.citizens.some(worker => worker.career === program.id)) return 'Post filled';
   if (program.id === 'engineering' && !city.industry?.plants.works && !city.industry?.plants.medical)
     return 'Build a machine shop or medical plant';
