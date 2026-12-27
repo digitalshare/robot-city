@@ -1,3 +1,5 @@
+import { stationFor, districtFor } from './room-safety.js';
+let safety;
 import { hospital, beds, occupied } from './room-health.js';
 let hospitalStatus;
 import { campusFor } from './room-education.js';
@@ -93,6 +95,12 @@ export function syncFreight(links, now) {
 
 function updateTracking() {
   if (tracking) {
+    const station = stationFor(tracking);
+    if (station) {
+      const beat = safety?.units[station.id];
+      el('ship-info').textContent = station.name + ' · ' + (beat === undefined ? 'Available site' : districtFor(beat)?.name ?? 'Standby');
+      return;
+    }
     if (tracking === hospital.id) {
       el('ship-info').textContent = hospitalStatus;
       return;
@@ -188,6 +196,7 @@ el('streets').onclick = async () => {
     view.transit(networkState);
     view.celebrate(celebration, live);
     view.campuses(education);
+    view.stations(safety);
     view.waterfront(tourism, elapsed);
     view.build(jobs);
     view.industry(industry, utilities);
@@ -229,6 +238,8 @@ export function syncWorld(city) {
   const { sites: state, incident: event, citizens: residents, housing, industry: district, utilities: network, transit } = city;
   hospitalStatus = 'City hospital · ' + occupied(city) + ' / ' + beds(city) + ' beds in use';
   education = city.education;
+  safety = city.safety;
+  view?.stations(safety);
   view?.campuses(education);
   tourism = city.tourism;
   elapsed = city.elapsed;

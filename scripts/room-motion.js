@@ -1,3 +1,4 @@
+import { stations } from '../src/room-safety.js';
 import { campuses } from '../src/room-education.js';
 import { coast } from '../src/room-tourism.js';
 import { facilities } from '../src/room-utilities.js';
@@ -12,7 +13,7 @@ const colors = ['#ff8738', '#12c3ec', '#ce68ff', '#20de94', '#ff5671', '#ffce36'
 
 export function roomTerrain(seed) {
   const islands = generateIslands(seed);
-  const buildings = BUILDINGS.concat(sites, apartments, plants, facilities, coast, campuses.filter(c => c.cost), islands.flatMap(s => s.buildings.map(b => sectorBuildingDef(s, b))));
+  const buildings = BUILDINGS.concat(stations, sites, apartments, plants, facilities, coast, campuses.filter(c => c.cost), islands.flatMap(s => s.buildings.map(b => sectorBuildingDef(s, b))));
   const pier = graphNode('br2');
   return (x, z) => {
     const r = Math.hypot(x, z);

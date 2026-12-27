@@ -191,6 +191,23 @@ Use **Room chat** to send up to 240 characters at a time. Anyone joining the roo
 
 The shared dashboard remains available below the streets. Public works change the economy without changing the scenery. The single-player map, robot roster, robot conversations, emergencies, regional trade controls and browser save stay separate. Returning to Robot City resumes single-player mode.
 
+### Public safety and crime prevention
+
+In multiplayer, open **Police dispatch** and build either precinct for 120 cr and 4 parts. Station purchases and community programs leave at least 100 cr in the treasury. Use **View in 3D** to inspect each lot. The first station starts a district check every 90 occupied seconds, rotating through City center, Waterfront and Industry.
+
+Assign each station to a different district or select **Standby**. Each patrol uses 0.5 kWh per 10 seconds. Patrols pause together when the grid cannot supply them while keeping 10 kWh. Fund a district’s permanent program for 60 cr and keep a powered patrol there to prevent its next scheduled incident.
+
+Players can also report an incident directly. This opens a real case even with a program in place. Assign a patrol to that district and select **Investigate**. The patrol stays assigned until the case closes. Complete 15 powered seconds of work within 60 seconds. The deadline keeps running during power shortages. A miss costs up to 30 cr above the reserve. Each district has a 30-second cooldown after closure. Fire, rescue and medical calls remain separate.
+
+Safety starts at 70. Each powered patrol adds 8 points and each program adds 5. Each open case costs 20 points. Missed cases add a penalty of 20 each, capped at 40. At each 30-second city check with no open cases, 5 penalty points clear.
+
+| Safety | Resident satisfaction and visitor comfort | Visitor demand |
+| --- | --- | --- |
+| 85–100 | +8 | +1 |
+| 60–84 | 0 | 0 |
+| 45–59 | −8 | −1 |
+| 0–44 | −16 | −2 |
+
 ### Healthcare and public wellbeing
 
 Open **City hospital** in multiplayer to see resident health, occupied beds and completed visits. New residents and older saves start at 90 health. Every 30 occupied city seconds, residents gain 2 health in clean conditions. Pollution of 50–74 costs 8 health instead. Pollution of 75 or higher costs 14. An active emergency costs 6 health in place of normal recovery or in addition to pollution losses. Resolving calls promptly limits exposure.

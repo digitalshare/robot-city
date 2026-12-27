@@ -1,6 +1,6 @@
-# Robot City handoff after Milestone 27
+# Robot City handoff after Milestone 36
 
-Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–27 are implemented. The handoff does not include a running server, browser saves or provider credentials.
+Start from the latest `main` of `digitalshare/robot-city`. Milestones 1–36 are implemented. The handoff does not include a running server, browser saves or provider credentials.
 
 ## Start a fresh session
 
@@ -210,3 +210,11 @@ All 180 Node tests passed, including simultaneous enrollment and a server restar
 src/room-health.js defines appointment, bed, protection and exposure rules. scripts/room-health.js reserves medicine and beds, samples health every 30 occupied seconds and handles travel and recovery before class, commute or work logic. Optional resident fields store health, visit and protectedUntil. city.healthcare stores ward expansion and discharge totals. Older snapshots default to 90 health. Existing East clinic service adds capacity. The university’s Clinical robotics qualification unlocks a physician post. The hospital camera uses the existing hospital model. Expansion changes capacity only.
 
 All 186 Node tests passed, including competing bookings and restart during care. Run node --test scripts/room-health.test.mjs scripts/rooms.test.mjs for focused checks. Production build passed with the existing bundle size warning. Two Chromium clients using an accelerated clock verified capacity, expansion, reload, preventive protection, physician hiring, mobile and desktop widths and hospital inspection. The full screenshot suite was not run.
+
+## Milestone 36 — Public safety and crime prevention
+
+Multiplayer rooms initialize city.safety on the first precinct purchase. src/room-safety.js shares eligibility, coverage and rating rules with the dashboard. scripts/room-safety.js processes revision-checked orders and advances district cases on occupied seconds. Each investigation binds to a case ID and locks its patrol. Scheduled checks rotate every 90 seconds. The emergency call slot remains independent. Resident satisfaction and visitor demand and comfort use the same rating bands.
+
+src/room-safety-panel.js renders dispatch controls. src/room-station-view.js builds both precincts on the west coast. Patrols are represented by assignments and station lights. The room motion and vegetation systems reserve both lots.
+
+All 191 Node tests passed, including concurrent purchases, restart during investigation, emergency coexistence, battery reserve, prevention and economic effects. Run node --test scripts/room-safety.test.mjs scripts/rooms.test.mjs for focused checks. The production build passed with the existing bundle size warning. Two Chromium clients on an accelerated room clock verified assignments, program funding, reporting, reload, resolution, desktop and mobile widths and both station views. The full screenshot suite was not run.

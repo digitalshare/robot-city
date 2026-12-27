@@ -1,3 +1,5 @@
+import { stations } from './room-safety.js';
+import { buildStations } from './room-station-view.js';
 import { hospital } from './room-health.js';
 import { buildCampuses } from './room-campus-view.js';
 import { campuses, campusFor, course } from './room-education.js';
@@ -7,7 +9,7 @@ import { buildPlaza } from './room-event-view.js';
 import { plaza } from './room-events.js';
 import { busNetwork } from './room-bus-view.js';
 import { facilities } from './room-utilities.js';
-const lots = [...plants, ...facilities];
+const lots = [...stations, ...plants, ...facilities];
 import { plants } from './room-industry.js';
 import { industrialDistrict } from './room-industrial-view.js';
 import { harbor } from './room-ships.js';
@@ -42,6 +44,7 @@ function populate(scene, seed) {
   })));
   world.buildings.push({ ...plaza, footprint: 14 });
   world.buildings.push(...hotels.map(site => ({ ...site, footprint: 14 })));
+  world.buildings.push(...stations.map(s => ({ ...s, footprint: 11 })));
   world.buildings.push(...campuses.filter(c => c.cost).map(c => ({ ...c, footprint: 11 })));
   buildVegetation(scene);
   const coast = initFrontierView(scene);
@@ -260,7 +263,7 @@ export function createWorld(seed, name) {
   }
   renderer.setAnimationLoop(render);
   return {
-    update, residents, campuses: buildCampuses(scene), waterfront: resort.sync, celebrate: festival.sync, freight: port.sync, transit: buses.sync,
+    update, residents, stations: buildStations(scene), campuses: buildCampuses(scene), waterfront: resort.sync, celebrate: festival.sync, freight: port.sync, transit: buses.sync,
     track(id) { tracking = id; },
     build: construction(scene),
     industry: industrialDistrict(scene),

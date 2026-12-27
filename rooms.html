@@ -64,6 +64,21 @@
           <form id="chat"><input id="message" aria-label="Message" placeholder="Message…" maxlength="240" required autocomplete="off"><button>Send</button></form>
         </section>
       </div>
+      <section id="public-safety">
+        <small>PUBLIC SAFETY &amp; CRIME PREVENTION</small>
+        <h2>Police dispatch</h2>
+        <div class="stats">
+          <div><small>SAFETY</small><strong id="safety-score"></strong></div>
+          <div><small>SOLVED / MISSED</small><strong id="safety-results"></strong></div>
+          <div><small>PREVENTED</small><strong id="safety-prevented"></strong></div>
+        </div>
+        <div id="safety-status"></div>
+        <div id="precincts"></div>
+        <div id="beats" hidden></div>
+        <p>Assign one patrol per district. Each uses 0.5 kWh per 10s. Pair it with a community program to prevent scheduled incidents.</p>
+        <p>Reported cases need 15 powered seconds of investigation within 60s. A missed case costs up to 30 cr and lowers safety.</p>
+        <div id="safety-feedback" role="status"></div>
+      </section>
       <section id="healthcare">
         <div class="row"><small>HEALTHCARE &amp; WELLBEING</small><strong id="hospital-change"></strong></div>
         <div class="row"><h2>City hospital</h2><button id="visit-hospital">View in 3D</button></div>

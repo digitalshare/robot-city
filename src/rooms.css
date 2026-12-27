@@ -209,3 +209,13 @@ li { color:#edf8ff }
 #patients .unwell progress { accent-color:#ff995e; }
 #patients .unwell span,#health-feedback { color:#ffbf83; }
 @media(max-width:590px) { #patients .order div { flex-basis:100%; } #patients button { flex:1; font-size:13px; } }
+#public-safety { margin-top:14px; background:linear-gradient(125deg,#153d61,#152343); }
+#public-safety h2 { margin:6px 0; }
+#safety-status { color:#93e4ff; }
+#precincts,#beats:not([hidden]) { display:grid; gap:10px; margin-top:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); }
+#public-safety article { padding:14px; border-radius:12px; background:#0c223c; border-top:3px solid #54cdf7; }
+#public-safety h3 { margin:0; font-size:16px; }
+#public-safety article p { margin:6px 0 10px; }
+#public-safety article.alert { border-color:#ffb76a; }
+#public-safety .alert p,#safety-feedback { color:#ffc78a; }
+#public-safety button { font-size:13px; padding:8px; margin:3px 5px 0 0; }

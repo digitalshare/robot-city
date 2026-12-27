@@ -1090,3 +1090,33 @@ test('shared appointments reserve one bed, survive restart and discharge only on
   assert.equal((await third.connect('Cal')).initial.city.healthcare, undefined);
   await third.close();
 });
+
+test('shared precinct opens once and its investigation survives restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'robot-city-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'rooms.sqlite');
+  const first = await start(t, file);
+  const a = await first.connect('Ada');
+  const b = await first.connect('Bo', a.initial.code);
+  await a.next();
+  const order = { type: 'safety', station: 'west', key: 'open', revision: 0 };
+  a.send(order);
+  b.send(order);
+  let city = (await a.next()).city;
+  assert.equal(city.credits, 480);
+  assert.deepEqual((await b.next()).city, city);
+  const loser = city.ledger[0].actor === 'Ada' ? b : a;
+  assert.match((await loser.next()).error, /changed/);
+  for (const key of ['assign', 'report', 'investigate']) {
+    a.send({ ...order, key, district: 'port', caseId: 1, revision: city.revision });
+    city = (await a.next()).city;
+  }
+  assert.equal(city.safety.cases.port.investigating, true);
+  await first.close();
+  const second = await start(t, file, 30);
+  const c = await second.connect('Bo', a.initial.code);
+  const done = (await c.next(m => m.city?.elapsed === 20)).city;
+  assert.equal(done.safety.resolved, 1);
+  assert.deepEqual(done.safety.cases, {});
+  assert.equal((await second.connect('Cal')).initial.city.safety, undefined);
+});

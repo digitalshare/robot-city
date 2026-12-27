@@ -1,3 +1,4 @@
+import { safetyEffect } from './room-safety.js';
 import { staffed } from './room-education.js';
 import { airLimit } from './room-environment.js';
 import { safetyHold } from './room-events.js';
@@ -38,9 +39,10 @@ export function conditions(city) {
     city.power < 10.5 ? 'Low power' : !city.stock.supplies ? 'No supplies' : null;
   const attractions = coast.filter(site => site.fee && city.tourism?.built[site.id]).length;
   const reputation = (city.tourism?.last?.rating ?? 70) >= 85 ? 1 : 0;
-  const demand = Math.max(0, 2 + attractions + service + reputation + (festival ? 3 : 0) -
+  const safety = safetyEffect(city);
+  const demand = Math.max(0, 2 + safety + attractions + service + reputation + (festival ? 3 : 0) -
     (busy ? 2 : 0) - Math.floor(pollution / 25));
-  const comfort = 65 + (staffed(city, 'hospitality') ? 10 : 0) + service * 5 + (festival ? 10 : 0) - Math.floor(pollution / 2) -
+  const comfort = 65 + safety * 8 + (staffed(city, 'hospitality') ? 10 : 0) + service * 5 + (festival ? 10 : 0) - Math.floor(pollution / 2) -
     (busy ? 15 : 0) - (hold ? 25 : 0);
   return { hold, demand, comfort, service, busy, festival, pollution };
 }

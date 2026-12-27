@@ -1,3 +1,4 @@
+import { safetyEffect } from './room-safety.js';
 import { averageHealth, health, sick } from './room-health.js';
 export const dayLength = 240;
 export const greetingRange = 14;
@@ -54,7 +55,9 @@ export function profileOf(bot) {
 
 export function conditions(city) {
   const issues = [];
-  let score = 90;
+  const safety = safetyEffect(city);
+  let score = 90 + safety * 8;
+  if (safety < 0) issues.push('Public safety');
   const tax = city.government?.policy.tax;
   if (tax) { score -= tax === 4 ? 12 : 4; issues.push('Resident taxes'); }
   if (city.government?.statement?.parks) score += 8;
